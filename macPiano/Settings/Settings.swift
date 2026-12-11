@@ -92,7 +92,6 @@ struct SettingsView: View {
     @ObservedObject private var flags = ExperimentalFlags.shared
     @State private var showExperimental = ExperimentalFlags.shared.unlocked
     @State private var settingsWindow: NSWindow?
-    @State private var screensChanged = 0   // bumps when displays change so the Touch Mode row re-checks
 
     var body: some View {
         TabView {
@@ -211,9 +210,7 @@ struct SettingsView: View {
                         Text(size.title + " (" + String(Int(size.whiteMM)) + " mm)").tag(size.rawValue)
                     }
                 }
-                Text(TouchSupport.isAvailable
-                     ? "Bigger keys sized for your fingers, so fewer keys fit. Each finger plays its own note; drag one or two fingers sideways (or scroll on the trackpad) to move along the keyboard, while the Scroll switch is on. The computer keyboard keeps playing. \"When the other input is used\" covers a finger in Mouse Mode and the mouse in Touch Mode."
-                     : "Bigger keys sized for fingers. No touch display is connected now (macOS 27, for example an iPad used as a Sidecar display); you can still use the mouse, and scroll sideways to move along the keyboard.")
+                Text("Built for macOS 27 touch. Works on MacBook Pro with PROLED XDR and on iPad with Sidecar.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -225,8 +222,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .id(screensChanged)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in screensChanged += 1 }
     }
 
     private var tuningTab: some View {
