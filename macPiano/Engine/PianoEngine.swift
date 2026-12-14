@@ -574,14 +574,14 @@ final class PianoEngine: ObservableObject {
     // The octave shift limited by the Settings limit and by the keyboard range (the top range ends at the top key).
     func clampedOctave(_ shift: Int) -> Int {
         let limit = settings.octaveRange
-        return max(-limit, min(min(limit, keyboardRange.maxOctaveShift), shift))
+        return max(keyboardRange.minOctaveShift(limit: limit), min(min(limit, keyboardRange.maxOctaveShift), shift))
     }
 
     // Touch Mode: the computer-keyboard octave follows the scroll position (see ScrollOctave). Called on every change
     // of the visible window (live while scrolling, on snapping, on resize, mode and scale changes).
     func syncOctaveToScroll(_ st: KeyScroll) {
         guard touchModeOn, st.total > 0, !syncOctaveSuspended else { return }
-        guard let shift = ScrollOctave.octaveShift(firstIndex: st.firstIndex, strip: touchStrip, limit: settings.octaveRange, maxShift: keyboardRange.maxOctaveShift) else { return }
+        guard let shift = ScrollOctave.octaveShift(firstIndex: st.firstIndex, strip: touchStrip, limit: settings.octaveRange, maxShift: keyboardRange.maxOctaveShift, minShift: keyboardRange.minOctaveShift(limit: settings.octaveRange)) else { return }
         if shift != octaveShift { octaveShift = shift }
     }
 

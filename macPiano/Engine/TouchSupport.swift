@@ -127,9 +127,9 @@ enum ScrollOctave {
     }
 
     // octaveShift for a scroll position (base 60 = shift 0), clamped to the octave limit.
-    static func octaveShift(firstIndex: Int, strip: [Int], limit: Int, maxShift: Int = 4) -> Int? {
+    static func octaveShift(firstIndex: Int, strip: [Int], limit: Int, maxShift: Int = 4, minShift: Int? = nil) -> Int? {
         guard let note = baseNote(firstIndex: firstIndex, strip: strip) else { return nil }
-        return max(-limit, min(min(limit, maxShift), (note - 60) / 12))
+        return max(minShift ?? -limit, min(min(limit, maxShift), (note - 60) / 12))
     }
 }
 

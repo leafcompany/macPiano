@@ -61,11 +61,11 @@ final class KeyboardRangeTests: XCTestCase {
     // The A key (base) always lands on a visible key and every letter that has a note is on the keyboard.
     func testNoReachableNoteIsOffScreen() {
         for r in KeyboardRange.allCases {
-            for shift in -4...r.maxOctaveShift {
+            for shift in r.minOctaveShift(limit: 4)...r.maxOctaveShift {
                 let base = 60 + 12 * shift
                 let start = r.displayStart(base: base)
                 let visible = start...min(start + 60, r.highest)
-                XCTAssertGreaterThanOrEqual(base, KeyboardRange.lowestBase)
+                XCTAssertGreaterThanOrEqual(base, r.lowest)
                 for off in 0...17 {
                     let n = base + off
                     if r.contains(n) { XCTAssertTrue(visible.contains(n), "range \(r) base \(base) offset \(off)") }
@@ -100,11 +100,25 @@ final class KeyboardRangeTests: XCTestCase {
         XCTAssertEqual(piano.activeNotes, [120])
         for code in [UInt16(40), 31, 37, 35, 41, 39] { piano.handleKeyUp(code) }
         piano.panic()
-        // Lowest range: the A key is C-1 and the keyboard still starts at C-2 (the extra keys are visible).
+        // Lowest range: C-2 to F-1 (base MIDI 0, shift -5); every key of it (0...17) is on screen and plays.
         for _ in 0..<12 { piano.shiftOctave(-1) }
-        XCTAssertEqual(piano.octaveShift, -4)
-        XCTAssertEqual(piano.baseNote, 12)
+        XCTAssertEqual(piano.octaveShift, -5)
+        XCTAssertEqual(piano.baseNote, 0)
+        XCTAssertEqual(piano.octaveLabel, piano.noteName(0) + " to " + piano.noteName(17))
         XCTAssertEqual(piano.displayStart, 0)
+        for code in [UInt16(0), 2, 5] { piano.handleKeyDown(code) }   // A D G = C-2 E-2 G-2
+        XCTAssertEqual(piano.activeNotes, [0, 4, 7])
+        for code in [UInt16(0), 2, 5] { piano.handleKeyUp(code) }
+        piano.panic()
+        // One octave up is C-1 to F0 (base 12) as before; a smaller Settings limit keeps C-2 out of reach.
+        piano.shiftOctave(1)
+        XCTAssertEqual(piano.baseNote, 12)
+        piano.settings.octaveRange = 2
+        for _ in 0..<12 { piano.shiftOctave(-1) }
+        XCTAssertEqual(piano.octaveShift, -2)
+        piano.settings.octaveRange = 4
+        for _ in 0..<12 { piano.shiftOctave(-1) }
+        XCTAssertEqual(piano.octaveShift, -5)
 
         // Standard (88, real piano pitch): the top range is one octave lower (C6 to C7), switching clamps the current octave.
         piano.octaveShift = 4
