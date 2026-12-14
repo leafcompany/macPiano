@@ -12,7 +12,7 @@ enum KeyboardRange: Int, CaseIterable {
     case standard = 1
 
     static let `default`: KeyboardRange = .wide
-    // The lowest base C the computer keyboard can have (C-1). The A key plays the base note.
+    // The lowest base C of the 88 layout (C-1); the wide layout reaches C-2 (base 0). The A key plays the base note.
     static let lowestBase = 12
 
     // The lowest key of the keyboard (the first extra key).
@@ -26,6 +26,15 @@ enum KeyboardRange: Int, CaseIterable {
 
     // The highest octave shift (base 60 + 12 * shift): the top range is a C up to the top key, e.g. C7 to C8 (wide), C6 to C7 (88).
     var maxOctaveShift: Int { (highest - 12 - 60) / 12 }
+
+    // The lowest octave shift: the range's lowest range starts on a C at or above its lowest key (wide: C-2 to F-1 = base 0,
+    // shift -5; 88: C-1 to F0 = base 12, shift -4). The Settings limit (+/-1...4) applies, except that at the largest limit
+    // (4) the whole keyboard is reachable, so the wide range's C-2 range is too.
+    func minOctaveShift(limit: Int) -> Int {
+        let floor = (lowest + 11) / 12 * 12   // first C at or above the lowest key
+        let lowestShift = (floor - 60) / 12
+        return limit >= 4 ? lowestShift : -limit
+    }
 
     // True if a key exists for this note (what is on the keyboard is exactly what can be played).
     func contains(_ note: Int) -> Bool { note >= lowest && note <= highest }
