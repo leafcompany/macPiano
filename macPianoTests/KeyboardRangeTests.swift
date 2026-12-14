@@ -6,29 +6,41 @@ final class KeyboardRangeTests: XCTestCase {
     func testRangesAndCounts() {
         XCTAssertEqual(KeyboardRange.default, .wide)
         XCTAssertEqual(KeyboardRange.wide.highest, 120)
-        XCTAssertEqual(KeyboardRange.standard.highest, 96)
+        XCTAssertEqual(KeyboardRange.standard.highest, 108)      // C8 in scientific pitch = C7 in app naming
+        XCTAssertEqual(KeyboardRange.standard.coreStart, 21)       // A0 in scientific pitch = real piano pitch
+        XCTAssertEqual(KeyboardRange.standard.lowest, 12)
+        XCTAssertEqual(KeyboardRange.wide.lowest, 0)
         XCTAssertEqual(KeyboardRange.standard.coreCount, 88)
         XCTAssertEqual(KeyboardRange.wide.coreCount, 112)
         XCTAssertEqual(KeyboardRange.standard.coreCount + KeyboardRange.standard.extraCount, 97)
         XCTAssertEqual(KeyboardRange.wide.maxOctaveShift, 4)       // base 108 = C7, top key 120 = C8
-        XCTAssertEqual(KeyboardRange.standard.maxOctaveShift, 2)   // base 84, top key 96
+        XCTAssertEqual(KeyboardRange.standard.maxOctaveShift, 3)   // base 96 = C6, top key 108 = C7
     }
 
     func testExtraWhiteKeysAreTheFiveLowestWhites() {
-        let extras = (0...127).filter { KeyboardRange.isExtraWhite($0) }
-        XCTAssertEqual(extras, [0, 2, 4, 5, 7])                    // C D E F G of C-2; the sharps stay black
-        XCTAssertFalse(KeyboardRange.isExtraWhite(1))
-        XCTAssertFalse(KeyboardRange.isExtraWhite(9))              // A-2 starts the core
+        let w = KeyboardRange.wide
+        XCTAssertEqual((0...127).filter { w.isExtraWhite($0) }, [0, 2, 4, 5, 7])   // C D E F G of C-2; the sharps stay black
+        XCTAssertFalse(w.isExtraWhite(1))
+        XCTAssertFalse(w.isExtraWhite(9))                          // A-2 starts the core
+        let s = KeyboardRange.standard
+        XCTAssertEqual((0...127).filter { s.isExtraWhite($0) }, [12, 14, 16, 17, 19])   // C D E F G of C-1
+        XCTAssertFalse(s.isExtraWhite(13))
+        XCTAssertFalse(s.isExtraWhite(21))                         // A-1 (A0) starts the core
+        XCTAssertEqual(s.extraCount, 9)
+        XCTAssertEqual(w.extraCount, 9)
     }
 
     func testContainsAndTopNote() {
         XCTAssertTrue(KeyboardRange.wide.contains(120))
         XCTAssertFalse(KeyboardRange.wide.contains(121))           // D8 has no key
-        XCTAssertFalse(KeyboardRange.standard.contains(97))
+        XCTAssertFalse(KeyboardRange.standard.contains(109))
+        XCTAssertTrue(KeyboardRange.standard.contains(108))
+        XCTAssertTrue(KeyboardRange.standard.contains(12))
+        XCTAssertFalse(KeyboardRange.standard.contains(11))        // nothing below the first extra key
         XCTAssertEqual(KeyboardRange.wide.topNote(base: 96), 113)  // other ranges: C to F
         XCTAssertEqual(KeyboardRange.wide.topNote(base: 108), 120) // top range: C7 to C8
-        XCTAssertEqual(KeyboardRange.standard.topNote(base: 84), 96)
-        XCTAssertEqual(KeyboardRange.standard.topNote(base: 72), 89)
+        XCTAssertEqual(KeyboardRange.standard.topNote(base: 96), 108)   // top range: C6 to C7
+        XCTAssertEqual(KeyboardRange.standard.topNote(base: 84), 101)
     }
 
     func testDisplayStartNeverLeavesTheKeyboard() {
@@ -36,12 +48,14 @@ final class KeyboardRangeTests: XCTestCase {
             for shift in -4...4 {
                 let base = 60 + 12 * shift
                 let s = r.displayStart(base: base)
-                XCTAssertGreaterThanOrEqual(s, 0)
+                XCTAssertGreaterThanOrEqual(s, r.lowest)
                 XCTAssertLessThanOrEqual(s + 60, r.highest)
             }
         }
         XCTAssertEqual(KeyboardRange.wide.displayStart(base: 12), 0)    // lowest range: keyboard starts at C-2, extras visible
         XCTAssertEqual(KeyboardRange.wide.displayStart(base: 108), 60)
+        XCTAssertEqual(KeyboardRange.standard.displayStart(base: 12), 12)   // lowest range: starts at the first extra key (C-1)
+        XCTAssertEqual(KeyboardRange.standard.displayStart(base: 96), 48)
     }
 
     // The A key (base) always lands on a visible key and every letter that has a note is on the keyboard.
@@ -92,17 +106,23 @@ final class KeyboardRangeTests: XCTestCase {
         XCTAssertEqual(piano.baseNote, 12)
         XCTAssertEqual(piano.displayStart, 0)
 
-        // Standard (88): the top range is one octave lower and switching clamps the current octave.
+        // Standard (88, real piano pitch): the top range is one octave lower (C6 to C7), switching clamps the current octave.
         piano.octaveShift = 4
         piano.settings.keyboardRange = KeyboardRange.standard.rawValue
         piano.keyboardRangeChanged()
-        XCTAssertEqual(piano.octaveShift, 2)
+        XCTAssertEqual(piano.octaveShift, 3)
         for _ in 0..<10 { piano.shiftOctave(1) }
-        XCTAssertEqual(piano.baseNote, 84)
-        XCTAssertEqual(piano.octaveLabel, piano.noteName(84) + " to " + piano.noteName(96))
-        for code in [UInt16(40), 37] { piano.handleKeyDown(code) }   // K = 96 plays, L = 98 does not
-        XCTAssertEqual(piano.activeNotes, [96])
+        XCTAssertEqual(piano.baseNote, 96)
+        XCTAssertEqual(piano.octaveLabel, piano.noteName(96) + " to " + piano.noteName(108))
+        XCTAssertEqual(piano.displayStart, 48)
+        for code in [UInt16(40), 37] { piano.handleKeyDown(code) }   // K = 108 plays, L = 110 does not
+        XCTAssertEqual(piano.activeNotes, [108])
         for code in [UInt16(40), 37] { piano.handleKeyUp(code) }
+        piano.panic()
+        // Lowest range never goes below MIDI 12, and the keyboard starts at the first extra key.
+        for _ in 0..<12 { piano.shiftOctave(-1) }
+        XCTAssertEqual(piano.baseNote, 12)
+        XCTAssertEqual(piano.displayStart, 12)
     }
 
     @MainActor func testScaleModeNotesAboveTheTopAreSilent() {
