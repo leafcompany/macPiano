@@ -94,7 +94,7 @@ struct PianoKeyboard: View {
             let size = l.size
             ZStack(alignment: .topLeading) {
                 ForEach(Array(l.whites.enumerated()), id: \.element) { i, n in
-                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: KeyboardRange.isExtraWhite(n), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? (scale != nil ? piano.soundingName(n) : piano.noteName(n)) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: piano.keyboardRange.isExtraWhite(n), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? (scale != nil ? piano.soundingName(n) : piano.noteName(n)) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
                         .frame(width: l.whiteW, height: size.height)
                         .offset(x: l.originX + CGFloat(i) * l.whiteW)
                         .transition(.identity)

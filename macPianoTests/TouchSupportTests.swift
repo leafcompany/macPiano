@@ -71,7 +71,8 @@ final class TouchSupportTests: XCTestCase {
         XCTAssertEqual(wide.last, 120)                                    // C8
         XCTAssertEqual(wide.count + KeyStrip.blackNotes().count, 121)     // 121 keys in all
         let std = KeyStrip.notes(scale: nil, range: .standard)
-        XCTAssertEqual(std.last, 96)
+        XCTAssertEqual(std.first, 12)                                     // C-1: the first extra key
+        XCTAssertEqual(std.last, 108)                                     // C7 (C8 in scientific pitch)
         XCTAssertEqual(std.count + KeyStrip.blackNotes(range: .standard).count, 97)   // 88 + 9 extra
     }
 
@@ -80,7 +81,7 @@ final class TouchSupportTests: XCTestCase {
         let strip = KeyStrip.notes(scale: scale)
         XCTAssertEqual(strip.first, 24)
         XCTAssertTrue(strip.allSatisfy { $0 <= 120 })
-        XCTAssertTrue(KeyStrip.notes(scale: scale, range: .standard).allSatisfy { $0 <= 96 })
+        XCTAssertTrue(KeyStrip.notes(scale: scale, range: .standard).allSatisfy { $0 <= 108 })
         XCTAssertEqual(strip, strip.sorted())
     }
 

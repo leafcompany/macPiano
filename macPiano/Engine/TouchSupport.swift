@@ -88,7 +88,7 @@ enum TouchMetrics {
 
 // MARK: The scrollable key strip (Touch Mode)
 
-// Touch Mode shows a window onto one long strip of keys covering the keyboard range (KeyboardRange: notes 0...120, or 0...96).
+// Touch Mode shows a window onto one long strip of keys covering the keyboard range (KeyboardRange: notes 0...120, or 12...108).
 // Chromatic: the white keys (black keys are drawn between them). With a scale on: one key per scale degree,
 // starting at the first C (24), the same layout the mouse keyboard uses.
 enum KeyStrip {
@@ -96,10 +96,10 @@ enum KeyStrip {
 
     static func notes(scale: Scale?, range: KeyboardRange = .default) -> [Int] {
         if let scale = scale { return scale.keyboardNotes(displayStart: scaleStart, span: range.highest - scaleStart) }
-        return (KeyboardRange.lowest...range.highest).filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
+        return (range.lowest...range.highest).filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
     }
 
-    static func blackNotes(range: KeyboardRange = .default) -> [Int] { (KeyboardRange.lowest...range.highest).filter { [1, 3, 6, 8, 10].contains($0 % 12) } }
+    static func blackNotes(range: KeyboardRange = .default) -> [Int] { (range.lowest...range.highest).filter { [1, 3, 6, 8, 10].contains($0 % 12) } }
 
     // Index of the first key at or above `note` (the last key if there is none).
     static func index(ofFirstAtOrAbove note: Int, in strip: [Int]) -> Int {
