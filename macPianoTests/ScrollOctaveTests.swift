@@ -48,8 +48,8 @@ final class ScrollOctaveTests: XCTestCase {
     }
 
     func testEdgesOfTheStrip() {
-        XCTAssertEqual(ScrollOctave.baseNote(firstIndex: 0, strip: white), 24)                  // A0 first: first C is C1
-        XCTAssertEqual(ScrollOctave.baseNote(firstIndex: white.count - 1, strip: white), 108)   // scrolled past the last C: stay on C8
+        XCTAssertEqual(ScrollOctave.baseNote(firstIndex: 0, strip: white), 0)                   // C-2 first: that C
+        XCTAssertEqual(ScrollOctave.baseNote(firstIndex: white.count - 1, strip: white), 120)   // scrolled past the last C: stay on C8
         XCTAssertNil(ScrollOctave.baseNote(firstIndex: 0, strip: []))
     }
 
@@ -58,7 +58,7 @@ final class ScrollOctaveTests: XCTestCase {
         XCTAssertEqual(ScrollOctave.octaveShift(firstIndex: idx(84, white), strip: white, limit: 4), 2)
         XCTAssertEqual(ScrollOctave.octaveShift(firstIndex: idx(108, white), strip: white, limit: 4), 4)
         XCTAssertEqual(ScrollOctave.octaveShift(firstIndex: idx(108, white), strip: white, limit: 2), 2)
-        XCTAssertEqual(ScrollOctave.octaveShift(firstIndex: 0, strip: white, limit: 1), -1)     // C1 would be -3
+        XCTAssertEqual(ScrollOctave.octaveShift(firstIndex: 0, strip: white, limit: 1), -1)     // C-2 would be -5
     }
 
     // MARK: with a scale on (keys are scale degrees, roots every n keys)
@@ -95,8 +95,9 @@ final class ScrollOctaveTests: XCTestCase {
 
     @MainActor func testScrollingSetsTheOctaveInTouchModeAndZXAreInactive() {
         let piano = PianoEngine()
-        let saved = (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange)
-        defer { (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange) = saved }
+        let saved = (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange, piano.settings.keyboardRange)
+        defer { (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange, piano.settings.keyboardRange) = saved }
+        piano.settings.keyboardRange = KeyboardRange.wide.rawValue
         let savedOctave = piano.octaveShift
         defer { piano.octaveShift = savedOctave }
         piano.settings.octaveRange = 4
