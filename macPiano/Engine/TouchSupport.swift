@@ -88,20 +88,18 @@ enum TouchMetrics {
 
 // MARK: The scrollable key strip (Touch Mode)
 
-// Touch Mode shows a window onto one long strip of keys covering the standard 88-key range (A0 = 21 ... C8 = 108).
+// Touch Mode shows a window onto one long strip of keys covering the keyboard range (KeyboardRange: notes 0...120, or 0...96).
 // Chromatic: the white keys (black keys are drawn between them). With a scale on: one key per scale degree,
 // starting at the first C (24), the same layout the mouse keyboard uses.
 enum KeyStrip {
-    static let lowest = 21     // A0
-    static let highest = 108   // C8
     static let scaleStart = 24 // C1
 
-    static func notes(scale: Scale?) -> [Int] {
-        if let scale = scale { return scale.keyboardNotes(displayStart: scaleStart, span: highest - scaleStart) }
-        return (lowest...highest).filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
+    static func notes(scale: Scale?, range: KeyboardRange = .default) -> [Int] {
+        if let scale = scale { return scale.keyboardNotes(displayStart: scaleStart, span: range.highest - scaleStart) }
+        return (KeyboardRange.lowest...range.highest).filter { ![1, 3, 6, 8, 10].contains($0 % 12) }
     }
 
-    static var blackNotes: [Int] { (lowest...highest).filter { [1, 3, 6, 8, 10].contains($0 % 12) } }
+    static func blackNotes(range: KeyboardRange = .default) -> [Int] { (KeyboardRange.lowest...range.highest).filter { [1, 3, 6, 8, 10].contains($0 % 12) } }
 
     // Index of the first key at or above `note` (the last key if there is none).
     static func index(ofFirstAtOrAbove note: Int, in strip: [Int]) -> Int {
@@ -129,9 +127,9 @@ enum ScrollOctave {
     }
 
     // octaveShift for a scroll position (base 60 = shift 0), clamped to the octave limit.
-    static func octaveShift(firstIndex: Int, strip: [Int], limit: Int) -> Int? {
+    static func octaveShift(firstIndex: Int, strip: [Int], limit: Int, maxShift: Int = 4) -> Int? {
         guard let note = baseNote(firstIndex: firstIndex, strip: strip) else { return nil }
-        return max(-limit, min(limit, (note - 60) / 12))
+        return max(-limit, min(min(limit, maxShift), (note - 60) / 12))
     }
 }
 

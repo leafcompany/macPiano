@@ -65,19 +65,22 @@ final class TouchSupportTests: XCTestCase {
 
     // MARK: the key strip and scrolling
 
-    func testChromaticStripIsThe88Keys() {
-        let strip = KeyStrip.notes(scale: nil)
-        XCTAssertEqual(strip.first, 21)                                   // A0
-        XCTAssertEqual(strip.last, 108)                                   // C8
-        XCTAssertEqual(strip.count, 52)                                   // 52 white keys
-        XCTAssertEqual(strip.count + KeyStrip.blackNotes.count, 88)       // 88 keys in all
+    func testChromaticStripFollowsTheKeyboardRange() {
+        let wide = KeyStrip.notes(scale: nil)
+        XCTAssertEqual(wide.first, 0)                                     // C-2
+        XCTAssertEqual(wide.last, 120)                                    // C8
+        XCTAssertEqual(wide.count + KeyStrip.blackNotes().count, 121)     // 121 keys in all
+        let std = KeyStrip.notes(scale: nil, range: .standard)
+        XCTAssertEqual(std.last, 96)
+        XCTAssertEqual(std.count + KeyStrip.blackNotes(range: .standard).count, 97)   // 88 + 9 extra
     }
 
     func testScaleStripStartsAtAC() throws {
         let scale = try XCTUnwrap(Scale.find("major-ionian") ?? Scale.all.first)
         let strip = KeyStrip.notes(scale: scale)
         XCTAssertEqual(strip.first, 24)
-        XCTAssertTrue(strip.allSatisfy { $0 <= 108 })
+        XCTAssertTrue(strip.allSatisfy { $0 <= 120 })
+        XCTAssertTrue(KeyStrip.notes(scale: scale, range: .standard).allSatisfy { $0 <= 96 })
         XCTAssertEqual(strip, strip.sorted())
     }
 
@@ -112,12 +115,13 @@ final class TouchSupportTests: XCTestCase {
     @MainActor func testOctaveLabelFollowsTheVisibleKeys() {
         let piano = PianoEngine()
         // Settings are saved to UserDefaults: put the owner's values back afterwards.
-        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID)
-        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID) = saved }
+        let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange)
+        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange) = saved }
         piano.settings.touchMode = true
         piano.settings.middleC = 3
         piano.settings.scaleID = ""
-        piano.configureTouchScroll(total: 52, visible: 13)
+        piano.settings.keyboardRange = KeyboardRange.wide.rawValue
+        piano.configureTouchScroll(total: piano.touchStrip.count, visible: 13)
         guard piano.touchModeOn else { return }                           // macOS 27 only
         // base C = 60 (C3) at the left edge, 13 white keys: C3 ... A4 (note 81)
         XCTAssertEqual(piano.octaveLabel, "C3 to A4")
@@ -126,9 +130,9 @@ final class TouchSupportTests: XCTestCase {
         XCTAssertEqual(piano.octaveLabel, "C4 to A5")
         // the letters play base ... base+17 (C4 .. F5): the label's first key is the base C
         XCTAssertEqual(piano.touchStrip[piano.touchScroll.state.firstIndex], piano.baseNote)
-        piano.octaveShift = 4                                             // top octave: strip ends at C8
+        piano.octaveShift = 4                                             // top octave: strip ends at C8 (120)
         piano.revealBase()
-        XCTAssertEqual(piano.touchStrip[piano.touchScroll.state.visibleIndices!.upperBound], 108)
+        XCTAssertEqual(piano.touchStrip[piano.touchScroll.state.visibleIndices!.upperBound], 120)
         piano.settings.touchMode = false
         piano.octaveShift = 0
         XCTAssertEqual(piano.octaveLabel, "C3 to F4")                      // Mouse Mode label unchanged

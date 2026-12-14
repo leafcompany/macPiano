@@ -22,6 +22,7 @@ final class AppSettings: ObservableObject {
     @Published var bendSpeed = 0.12 { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
     @Published var sustainKey = 0 { didSet { d.set(sustainKey, forKey: "s.sustainKey") } }
     @Published var octaveRange = 4 { didSet { d.set(octaveRange, forKey: "s.octaveRange") } }
+    @Published var keyboardRange = KeyboardRange.default.rawValue { didSet { d.set(keyboardRange, forKey: "s.keyboardRange") } }   // KeyboardRange: 0 = 112 keys + extra (default), 1 = 88 keys + extra
 
     // Tuning
     @Published var transpose = 0 { didSet { d.set(transpose, forKey: "s.transpose") } }
@@ -58,6 +59,7 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = v }
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
+        if let v = u.object(forKey: "s.keyboardRange") as? Int, KeyboardRange(rawValue: v) != nil { keyboardRange = v }
         if let v = u.object(forKey: "s.transpose") as? Int { transpose = v }
         if let v = u.object(forKey: "s.accidentals") as? Int { accidentals = v == 1 ? 1 : 0 }
         if let v = u.object(forKey: "s.a4") as? Double { a4 = v }
@@ -199,6 +201,12 @@ struct SettingsView: View {
                         Text(PianoEngine.pm + String(n) + (n == 1 ? " octave" : " octaves")).tag(n)
                     }
                 }
+                Picker("Keyboard range", selection: $settings.keyboardRange) {
+                    ForEach(KeyboardRange.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
+                Text("The five lowest white keys are extra keys, drawn dark like the extra bass keys of some grand pianos.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
             Section("Touch") {
                 Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))

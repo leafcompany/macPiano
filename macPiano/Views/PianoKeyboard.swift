@@ -81,11 +81,11 @@ struct PianoKeyboard: View {
         let start = piano.displayStart
         let scale = piano.scale
         let touchOn = piano.touchModeOn
-        // Mouse keyboard: 61 notes from displayStart. Touch Mode: the whole 88-key strip (A0...C8), scrolled.
+        // Mouse keyboard: 61 notes from displayStart. Touch Mode: the whole key strip (the keyboard range), scrolled.
         // With a scale on: one white key per scale degree and no black keys.
-        let allNotes = Array(start...(start + 60))
+        let allNotes = Array(start...min(start + 60, piano.keyboardRange.highest))
         let allWhites = touchOn ? piano.touchStrip : (scale?.keyboardNotes(displayStart: start) ?? allNotes.filter { !PianoEngine.isBlack($0) })
-        let allBlacks = scale != nil ? [] : (touchOn ? KeyStrip.blackNotes : allNotes.filter { PianoEngine.isBlack($0) })
+        let allBlacks = scale != nil ? [] : (touchOn ? KeyStrip.blackNotes(range: piano.keyboardRange) : allNotes.filter { PianoEngine.isBlack($0) })
         let active = notes.active
         let base = piano.baseNote
         let showLetters = (KeyLetters(rawValue: piano.settings.keyLetters) ?? .both).shows(touchMode: touchOn)
@@ -94,7 +94,7 @@ struct PianoKeyboard: View {
             let size = l.size
             ZStack(alignment: .topLeading) {
                 ForEach(Array(l.whites.enumerated()), id: \.element) { i, n in
-                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? (scale != nil ? piano.soundingName(n) : piano.noteName(n)) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: KeyboardRange.isExtraWhite(n), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? (scale != nil ? piano.soundingName(n) : piano.noteName(n)) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
                         .frame(width: l.whiteW, height: size.height)
                         .offset(x: l.originX + CGFloat(i) * l.whiteW)
                         .transition(.identity)

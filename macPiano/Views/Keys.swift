@@ -14,6 +14,8 @@ enum KeyColors {
     static let root = dynamic(0xCC, 0xBD)         // #CCCCCC light, #BDBDBD dark
     static let outline = dynamic(0xE5, 0xE5)      // #E5E5E5 both modes
     static let black = dynamic(0x12, 0x12)        // #121212 both modes
+    // The extra white keys at the bottom (C-2 to G-2): dark blackish-gray, a little lighter than the black keys
+    static let extra = dynamic(0x2A, 0x2A)        // #2A2A2A both modes
     static let labelOnWhite = Color(nsColor: NSColor(white: 0.30, alpha: 1.0))
 }
 
@@ -61,6 +63,7 @@ struct KeyView: View {
     let isFirst: Bool
     let isLast: Bool
     var isRoot: Bool = false
+    var isExtra: Bool = false   // an extra white key (notes 0...8): drawn dark, with white letters
     let on: Bool
     let letter: String?
     let noteLabel: String?
@@ -76,10 +79,10 @@ struct KeyView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            shape.fill(isBlack ? KeyColors.black : (isRoot ? KeyColors.root : KeyColors.white))
+            shape.fill(isBlack ? KeyColors.black : (isExtra ? KeyColors.extra : (isRoot ? KeyColors.root : KeyColors.white)))
             shape.fill(Color.accentColor).opacity(on ? 1 : 0)
             if !isBlack {
-                shape.stroke(KeyColors.outline, lineWidth: 1).clipShape(shape).opacity(on ? 0 : 1)
+                shape.stroke(isExtra ? KeyColors.black : KeyColors.outline, lineWidth: 1).clipShape(shape).opacity(on ? 0 : 1)
             }
             VStack(spacing: 2) {
                 if let letter = letter {
@@ -89,7 +92,7 @@ struct KeyView: View {
                     Text(noteLabel).font(.system(size: 10))
                 }
             }
-            .foregroundColor((isBlack || on) ? Color.white : KeyColors.labelOnWhite)
+            .foregroundColor((isBlack || isExtra || on) ? Color.white : KeyColors.labelOnWhite)
             .padding(.bottom, 6)
         }
         .accessibilityElement(children: .ignore)

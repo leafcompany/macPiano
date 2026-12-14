@@ -96,6 +96,7 @@ final class PianoEngine: ObservableObject {
     private var midiPort = MIDIPortRef()
 
     var baseNote: Int { return 60 + 12 * octaveShift }
+    var keyboardRange: KeyboardRange { return KeyboardRange(rawValue: settings.keyboardRange) ?? .default }
     var scale: Scale? { return Scale.find(settings.scaleID) }
     var sharps: Bool { return settings.accidentals == 1 }
     func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC, sharps: sharps) }
@@ -110,7 +111,7 @@ final class PianoEngine: ObservableObject {
         return false
     }
     // The long strip of keys Touch Mode scrolls over (see KeyStrip).
-    var touchStrip: [Int] { return KeyStrip.notes(scale: scale) }
+    var touchStrip: [Int] { return KeyStrip.notes(scale: scale, range: keyboardRange) }
     // Octave label. Normally the range the computer keys play (A..' from the base C). In Touch Mode it is the range
     // of keys visible on screen, so label, letters and keys always agree.
     var octaveLabel: String {
@@ -121,7 +122,7 @@ final class PianoEngine: ObservableObject {
                 return name(strip[r.lowerBound]) + " to " + name(strip[r.upperBound])
             }
         }
-        return noteName(baseNote) + " to " + noteName(baseNote + 17)
+        return noteName(baseNote) + " to " + noteName(keyboardRange.topNote(base: baseNote))
     }
     // Scroll the Touch Mode keyboard so the keys the computer keyboard plays (letters) are at the left edge.
     func revealBase(animated: Bool = false) {
@@ -150,7 +151,7 @@ final class PianoEngine: ObservableObject {
         syncOctaveToScroll(touchScroll.state)
     }
     private var syncOctaveSuspended = false
-    var displayStart: Int { return max(0, min(60, baseNote - 24)) }
+    var displayStart: Int { return keyboardRange.displayStart(base: baseNote) }
 
     init() {
         let defaults = UserDefaults.standard
@@ -393,6 +394,7 @@ final class PianoEngine: ObservableObject {
 
     private func setupSettingsObservers() {
         settings.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &cancellables)
+        settings.$keyboardRange.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.keyboardRangeChanged() } }.store(in: &cancellables)
         touchScroll.$state.sink { [weak self] st in self?.syncOctaveToScroll(st) }.store(in: &cancellables)   // Touch Mode: scroll position sets the octave
         settings.$a4.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.sendBendRange() } }.store(in: &cancellables)
         settings.$outputDeviceUID.dropFirst().sink { [weak self] uid in DispatchQueue.main.async { self?.applyOutputDevice(uid) } }.store(in: &cancellables)
@@ -566,15 +568,29 @@ final class PianoEngine: ObservableObject {
 
     func shiftOctave(_ delta: Int) {
         guard KeyInputPolicy.octaveShiftActive(touchMode: touchModeOn) else { return }   // Touch Mode: the scroll position sets the octave
+        octaveShift = clampedOctave(octaveShift + delta)
+    }
+
+    // The octave shift limited by the Settings limit and by the keyboard range (the top range ends at the top key).
+    func clampedOctave(_ shift: Int) -> Int {
         let limit = settings.octaveRange
-        octaveShift = max(-limit, min(limit, octaveShift + delta))
+        return max(-limit, min(min(limit, keyboardRange.maxOctaveShift), shift))
     }
 
     // Touch Mode: the computer-keyboard octave follows the scroll position (see ScrollOctave). Called on every change
     // of the visible window (live while scrolling, on snapping, on resize, mode and scale changes).
     func syncOctaveToScroll(_ st: KeyScroll) {
         guard touchModeOn, st.total > 0, !syncOctaveSuspended else { return }
-        guard let shift = ScrollOctave.octaveShift(firstIndex: st.firstIndex, strip: touchStrip, limit: settings.octaveRange) else { return }
+        guard let shift = ScrollOctave.octaveShift(firstIndex: st.firstIndex, strip: touchStrip, limit: settings.octaveRange, maxShift: keyboardRange.maxOctaveShift) else { return }
+        if shift != octaveShift { octaveShift = shift }
+    }
+
+    // The range setting changed: keep the octave inside it and release notes that no longer have a key.
+    func keyboardRangeChanged() {
+        let range = keyboardRange
+        for (code, note) in heldKeys where !range.contains(note) { handleKeyUp(code) }
+        for note in activeNotes where !range.contains(note) { noteOff(note) }
+        let shift = clampedOctave(octaveShift)
         if shift != octaveShift { octaveShift = shift }
     }
 
@@ -783,7 +799,7 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    private func handleKeyDown(_ code: UInt16) {
+    func handleKeyDown(_ code: UInt16) {
         if downKeys.contains(code) { return }
         downKeys.insert(code)
         if KeyMap.notes[code] != nil {
@@ -791,7 +807,8 @@ final class PianoEngine: ObservableObject {
             // is correct even if the scale or octave changed while the key was held.
             guard let offset = KeyMap.offset(for: code, scale: scale) else { return }
             let note = baseNote + offset
-            if note < 0 || note > 127 { return }
+            // No key on screen for this note (above the top key): silent, no beep, nothing to release.
+            if !keyboardRange.contains(note) { return }
             heldKeys[code] = note
             noteOn(note)
             return
@@ -816,7 +833,7 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    private func handleKeyUp(_ code: UInt16) {
+    func handleKeyUp(_ code: UInt16) {
         if !downKeys.contains(code) { return }
         downKeys.remove(code)
         polledDown.remove(code)
