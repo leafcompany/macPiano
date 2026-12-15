@@ -100,7 +100,7 @@ final class PianoEngine: ObservableObject {
     var scale: Scale? { return Scale.find(settings.scaleID) }
     var sharps: Bool { return settings.accidentals == 1 }
     func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC, sharps: sharps) }
-    // Name of the note a scale key sounds as (transpose included): the key's root shows as e.g. E♭3 at +3.
+    // Name of the note a key sounds as (transpose included): used for the C-key labels and the octave range text, e.g. E♭3 at +3.
     func soundingName(_ n: Int) -> String { return noteName(n + settings.transpose) }
     var chordName: String? {
         return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style, sharps: sharps)
@@ -118,11 +118,10 @@ final class PianoEngine: ObservableObject {
         if touchModeOn, let r = touchScroll.state.visibleIndices {
             let strip = touchStrip
             if r.upperBound < strip.count {
-                let name: (Int) -> String = scale != nil ? soundingName : noteName
-                return name(strip[r.lowerBound]) + " to " + name(strip[r.upperBound])
+                return soundingName(strip[r.lowerBound]) + " to " + soundingName(strip[r.upperBound])
             }
         }
-        return noteName(baseNote) + " to " + noteName(keyboardRange.topNote(base: baseNote))
+        return soundingName(baseNote) + " to " + soundingName(keyboardRange.topNote(base: baseNote))
     }
     // Scroll the Touch Mode keyboard so the keys the computer keyboard plays (letters) are at the left edge.
     func revealBase(animated: Bool = false) {

@@ -102,7 +102,7 @@ final class KeyboardRangeTests: XCTestCase {
         for _ in 0..<10 { piano.shiftOctave(1) }
         XCTAssertEqual(piano.octaveShift, 4)
         XCTAssertEqual(piano.baseNote, 108)
-        XCTAssertEqual(piano.octaveLabel, piano.noteName(108) + " to " + piano.noteName(120))
+        XCTAssertEqual(piano.octaveLabel, piano.soundingName(108) + " to " + piano.soundingName(120))
         XCTAssertEqual(piano.displayStart, 60)
         // K (C8) plays; L ; ' and the black O P (C#8 D8 D#8 E8 F8) are silent.
         for code in [UInt16(40), 31, 37, 35, 41, 39] { piano.handleKeyDown(code) }
@@ -113,7 +113,7 @@ final class KeyboardRangeTests: XCTestCase {
         for _ in 0..<12 { piano.shiftOctave(-1) }
         XCTAssertEqual(piano.octaveShift, -5)
         XCTAssertEqual(piano.baseNote, 0)
-        XCTAssertEqual(piano.octaveLabel, piano.noteName(0) + " to " + piano.noteName(17))
+        XCTAssertEqual(piano.octaveLabel, piano.soundingName(0) + " to " + piano.soundingName(17))
         XCTAssertEqual(piano.displayStart, 0)
         for code in [UInt16(0), 2, 5] { piano.handleKeyDown(code) }   // A D G = C-2 E-2 G-2
         XCTAssertEqual(piano.activeNotes, [0, 4, 7])
@@ -136,7 +136,7 @@ final class KeyboardRangeTests: XCTestCase {
         XCTAssertEqual(piano.octaveShift, 3)
         for _ in 0..<10 { piano.shiftOctave(1) }
         XCTAssertEqual(piano.baseNote, 96)
-        XCTAssertEqual(piano.octaveLabel, piano.noteName(96) + " to " + piano.noteName(108))
+        XCTAssertEqual(piano.octaveLabel, piano.soundingName(96) + " to " + piano.soundingName(108))
         XCTAssertEqual(piano.displayStart, 48)
         for code in [UInt16(40), 37] { piano.handleKeyDown(code) }   // K = 108 plays, L = 110 does not
         XCTAssertEqual(piano.activeNotes, [108])

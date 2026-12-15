@@ -117,7 +117,9 @@ final class TouchSupportTests: XCTestCase {
         let piano = PianoEngine()
         // Settings are saved to UserDefaults: put the owner's values back afterwards.
         let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange)
-        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange) = saved }
+        let savedTranspose = piano.settings.transpose
+        defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange) = saved; piano.settings.transpose = savedTranspose }
+        piano.settings.transpose = 0                                      // the label shows the sounding pitch
         piano.settings.touchMode = true
         piano.settings.middleC = 3
         piano.settings.scaleID = ""
@@ -187,7 +189,7 @@ final class TouchSupportTests: XCTestCase {
             piano.shiftOctave(1)
             XCTAssertEqual(piano.baseNote, 72)
             XCTAssertEqual(KeyMap.labels[piano.baseNote - piano.baseNote], "A")
-            XCTAssertEqual(piano.octaveLabel, piano.noteName(72) + " to " + piano.noteName(72 + 17))
+            XCTAssertEqual(piano.octaveLabel, piano.soundingName(72) + " to " + piano.soundingName(72 + 17))
             piano.octaveShift = 0
         }
     }
