@@ -34,9 +34,11 @@ The keys follow Logic Pro's Musical Typing layout:
 - Pitch bend range of 1 or 2 semitones
 - Transpose up to 12 semitones either way, A4 tuning from 400 to 480 Hz
 - Chord display in jazz notation
-- Scale mode: 38 scales, the home row plays only the notes of the scale
+- Scale mode: 41 scales, including the bebop scales and Altered (search "jazz" to find them). The home row plays only the notes of the scale
+- Keyboard range of 112 keys or a real piano's 88 keys, each with extra keys at the bottom
 - Light, dark or follow the system; middle C as C3 or C4; flats or sharps
 - Touch Mode on macOS 27 (not yet tested on touch hardware)
+- Check for Updates from the macPiano menu, with an option to include beta releases
 
 ## Build
 
