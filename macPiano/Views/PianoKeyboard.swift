@@ -94,13 +94,13 @@ struct PianoKeyboard: View {
             let size = l.size
             ZStack(alignment: .topLeading) {
                 ForEach(Array(l.whites.enumerated()), id: \.element) { i, n in
-                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: piano.keyboardRange.drawsDark(n, scaleOn: scale != nil), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? (scale != nil ? piano.soundingName(n) : piano.noteName(n)) : nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: piano.keyboardRange.drawsDark(n, scaleOn: scale != nil), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? piano.soundingName(n) : nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.whiteW, height: size.height)
                         .offset(x: l.originX + CGFloat(i) * l.whiteW)
                         .transition(.identity)
                 }
                 ForEach(l.blacks, id: \.self) { n in
-                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.labels[n - base] : nil, noteLabel: nil, accessName: piano.noteName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.labels[n - base] : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.blackW, height: size.height * 0.62)
                         .offset(x: l.originX + blackOffset(n, whites: l.whites, whiteW: l.whiteW, blackW: l.blackW))
                         .transition(.identity)
