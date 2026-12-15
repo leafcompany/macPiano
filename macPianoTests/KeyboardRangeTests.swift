@@ -17,6 +17,15 @@ final class KeyboardRangeTests: XCTestCase {
         XCTAssertEqual(KeyboardRange.standard.maxOctaveShift, 3)   // base 96 = C6, top key 108 = C7
     }
 
+    func testNoDarkKeysInScaleMode() {
+        for r in [KeyboardRange.wide, KeyboardRange.standard] {
+            for n in 0...127 {
+                XCTAssertFalse(r.drawsDark(n, scaleOn: true))                       // scale on: every key is plain white
+                XCTAssertEqual(r.drawsDark(n, scaleOn: false), r.isExtraWhite(n))   // scale off: the extra keys stay dark
+            }
+        }
+    }
+
     func testExtraWhiteKeysAreTheFiveLowestWhites() {
         let w = KeyboardRange.wide
         XCTAssertEqual((0...127).filter { w.isExtraWhite($0) }, [0, 2, 4, 5, 7])   // C D E F G of C-2; the sharps stay black

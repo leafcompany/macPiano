@@ -47,6 +47,12 @@ enum KeyboardRange: Int, CaseIterable {
         return extraNotes.contains(note) && ![1, 3, 6, 8, 10].contains(note % 12)
     }
 
+    // Whether the key is DRAWN dark. Only with the scale OFF: the scale keyboard shows plain white keys
+    // (a dark key between white ones looks like a black note turned white), so no key is dark there.
+    func drawsDark(_ note: Int, scaleOn: Bool) -> Bool {
+        return !scaleOn && isExtraWhite(note)
+    }
+
     // The keyboard window (61 notes, or fewer if the range is shorter) for a base note.
     func displayStart(base: Int) -> Int { max(lowest, min(highest - 60, base - 24)) }
 }
