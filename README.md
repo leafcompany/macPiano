@@ -1,5 +1,7 @@
 # macPiano
 
+<img width="1552" height="501" alt="Screenshot 2026-12-17 at 9 08 53 AM" src="https://github.com/user-attachments/assets/d553252b-1ad2-4121-8084-5caebb4d1718" />
+
 Play the piano with your Mac's keyboard. macPiano turns the keys you type on into piano keys, and also works with your mouse, trackpad, touch screen or a MIDI keyboard.
 
 ## Download
@@ -30,6 +32,7 @@ The keys follow Logic Pro's Musical Typing layout:
 
 ## Features
 
+<img width="400" height="129" alt="gif" src="https://github.com/user-attachments/assets/bda3e399-1a0e-4c0b-a9b6-fe913f8e485a" />
 - **Scale mode.** Pick a key and one of 41 scales, from major and minor to the bebop scales and Altered, and the keyboard plays only the notes of that scale, so you can't hit a wrong note. Search "jazz" to find the jazz scales.
 - **Touch Mode.** Play with your fingers using macOS 27 touch, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar.
 - **Your own sounds.** Use Apple's built-in General MIDI instruments, or load any .sf2 or .dls soundfont and pick its instruments from a searchable list.
