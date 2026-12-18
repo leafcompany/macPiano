@@ -32,7 +32,7 @@ The keys follow Logic Pro's Musical Typing layout:
 
 ## Features
 
-<img width="400" height="129" alt="gif" src="https://github.com/user-attachments/assets/bda3e399-1a0e-4c0b-a9b6-fe913f8e485a" />
+<img width="700" height="191" alt="gif showing the macPiano Scale mode" src="https://github.com/user-attachments/assets/3cfca50e-d89f-4aa4-90f3-fe39f2df8a6e" />
 
 - **Scale mode.** Pick a key and one of 41 scales, from major and minor to the bebop scales and Altered, and the keyboard plays only the notes of that scale, so you can't hit a wrong note. Search "jazz" to find the jazz scales.
 - **Touch Mode.** Play with your fingers using macOS 27 touch, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar.
