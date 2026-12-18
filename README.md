@@ -1,10 +1,10 @@
 # macPiano
 
-A simple piano for your Mac. Play it with your computer keyboard, your mouse or trackpad, or a MIDI keyboard.
+Play the piano with your Mac's keyboard. macPiano turns the keys you type on into piano keys, and also works with your mouse, trackpad, touch screen or a MIDI keyboard.
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/yosemitejazz/macPiano/releases) or [leaf.industries](https://www.leaf.industries).
+Get the latest version from [Releases](https://github.com/yosemitejazz/macPiano/releases).
 
 Open the download and drag macPiano to Applications. If macOS says it can't check macPiano for malware, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 
@@ -30,29 +30,40 @@ The keys follow Logic Pro's Musical Typing layout:
 
 ## Features
 
-- Apple's General MIDI sounds, or any .sf2 or .dls soundfont, with a searchable instrument list
-- Pitch bend range of 1 or 2 semitones
-- Transpose up to 12 semitones either way, A4 tuning from 400 to 480 Hz
-- Chord display in jazz notation
-- Scale mode: 41 scales, including the bebop scales and Altered (search "jazz" to find them). The home row plays only the notes of the scale
-- Keyboard range of 112 keys or a real piano's 88 keys, each with extra keys at the bottom
-- Light, dark or follow the system; middle C as C3 or C4; flats or sharps
-- Touch Mode on macOS 27 (not yet tested on touch hardware)
-- Check for Updates from the macPiano menu, with an option to include beta releases
+- **Scale mode.** Pick a key and one of 41 scales, from major and minor to the bebop scales and Altered, and the keyboard plays only the notes of that scale, so you can't hit a wrong note. Search "jazz" to find the jazz scales.
+- **Touch Mode.** Play with your fingers using macOS 27 touch, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar.
+- **Your own sounds.** Use Apple's built-in General MIDI instruments, or load any .sf2 or .dls soundfont and pick its instruments from a searchable list.
+- **A bigger keyboard than a real piano**, or switch to a real piano's 88 keys.
+- **Chord display** that names what you play in jazz chord notation.
+- Sustain pedal, pitch bend, velocity, octave shift and transpose, all from the keyboard.
 
 ## Build
 
-macPiano is a SwiftUI app. The Xcode project is generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen) from `project.yml`.
+You need a Mac with macOS 15 or later and Xcode 26 or later.
+
+1. Clone the repository:
+
+   ```sh
+   git clone https://github.com/yosemitejazz/macPiano.git
+   cd macPiano
+   ```
+
+2. Open `macPiano.xcodeproj` in Xcode and press ⌘R to build and run. Or, from Terminal, build the Release version and open it:
+
+   ```sh
+   Scripts/run.sh
+   ```
+
+3. To run the tests, press ⌘U in Xcode, or run:
+
+   ```sh
+   xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
+   ```
+
+If you change `project.yml` or add or remove source files, regenerate the Xcode project with [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), then run:
 
 ```sh
-Scripts/generate-project.sh   # after changing project.yml or adding files
-Scripts/run.sh                # build Release and open the app
-```
-
-Tests:
-
-```sh
-xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test
+Scripts/generate-project.sh
 ```
 
 ## Support
