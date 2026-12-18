@@ -48,7 +48,7 @@ You need a Mac with macOS 15 or later and Xcode 26 or later.
 1. Clone the repository:
 
    ```sh
-   git clone https://github.com/yosemitejazz/macPiano.git
+   git clone https://github.com/leafcompany/macPiano.git
    cd macPiano
    ```
 

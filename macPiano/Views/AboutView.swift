@@ -45,7 +45,7 @@ struct LinkedImage: View {
 struct AboutView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.controlActiveState) private var activeState
-    private let repoURL = URL(string: "https://github.com/yosemitejazz/macPiano")!
+    private let repoURL = URL(string: "https://github.com/leafcompany/macPiano")!
 
     private var version: String { "Version " + AppVersion.currentDisplay }
 

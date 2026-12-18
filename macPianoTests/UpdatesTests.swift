@@ -40,11 +40,11 @@ final class UpdatesTests: XCTestCase {
     private let fixture = """
     [
       {"tag_name":"v1.0.0-rc2","name":"macPiano 1.0.0 RC2","body":"## New\\n- Faster **sounds**\\n- Fix [link](https://x.y)","draft":false,"prerelease":true,
-       "html_url":"https://github.com/yosemitejazz/macPiano/releases/tag/v1.0.0-rc2",
+       "html_url":"https://github.com/leafcompany/macPiano/releases/tag/v1.0.0-rc2",
        "assets":[{"name":"macPiano.zip","browser_download_url":"https://example.com/macPiano.zip"},{"name":"macPiano.dmg","browser_download_url":"https://example.com/macPiano.dmg"}]},
-      {"tag_name":"v1.0.0","name":"","body":null,"draft":false,"prerelease":false,"html_url":"https://github.com/yosemitejazz/macPiano/releases/tag/v1.0.0","assets":[]},
-      {"tag_name":"v1.0.1","name":"Draft","body":"x","draft":true,"prerelease":false,"html_url":"https://github.com/yosemitejazz/macPiano/releases/tag/v1.0.1","assets":[]},
-      {"tag_name":"weekly","name":"junk","body":"","draft":false,"prerelease":false,"html_url":"https://github.com/yosemitejazz/macPiano/releases/tag/weekly","assets":[]}
+      {"tag_name":"v1.0.0","name":"","body":null,"draft":false,"prerelease":false,"html_url":"https://github.com/leafcompany/macPiano/releases/tag/v1.0.0","assets":[]},
+      {"tag_name":"v1.0.1","name":"Draft","body":"x","draft":true,"prerelease":false,"html_url":"https://github.com/leafcompany/macPiano/releases/tag/v1.0.1","assets":[]},
+      {"tag_name":"weekly","name":"junk","body":"","draft":false,"prerelease":false,"html_url":"https://github.com/leafcompany/macPiano/releases/tag/weekly","assets":[]}
     ]
     """
 
@@ -103,7 +103,7 @@ final class UpdatesTests: XCTestCase {
     func testDownloadURLAndTitle() throws {
         let rs = try releases()
         XCTAssertEqual(rs[0].downloadURL.absoluteString, "https://example.com/macPiano.dmg")   // .dmg beats .zip
-        XCTAssertEqual(rs[1].downloadURL.absoluteString, "https://github.com/yosemitejazz/macPiano/releases/tag/v1.0.0")
+        XCTAssertEqual(rs[1].downloadURL.absoluteString, "https://github.com/leafcompany/macPiano/releases/tag/v1.0.0")
         XCTAssertEqual(rs[0].title, "macPiano 1.0.0 RC2")
         XCTAssertEqual(rs[1].title, "v1.0.0")   // empty name falls back to the tag
     }

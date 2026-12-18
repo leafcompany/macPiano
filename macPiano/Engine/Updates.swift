@@ -158,7 +158,7 @@ enum BetaPreference {
 }
 
 enum UpdateLogic {
-    static let releasesURL = URL(string: "https://api.github.com/repos/yosemitejazz/macPiano/releases?per_page=30")!
+    static let releasesURL = URL(string: "https://api.github.com/repos/leafcompany/macPiano/releases?per_page=30")!
 
     // Turns an HTTP answer into releases (no network here, so tests can feed fixtures).
     static func releases(status: Int, rateLimitRemaining: String?, data: Data) throws -> [GitHubRelease] {
