@@ -24,6 +24,15 @@ final class ExperimentalTests: XCTestCase {
         XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.harpsichordVelocity))
     }
 
+    func testHideMIDIStatusFlag() {
+        let d = freshDefaults()
+        let f = ExperimentalFlags(defaults: d)
+        XCTAssertFalse(f.isOn(.hideMIDIStatus))
+        f.set(.hideMIDIStatus, true)
+        XCTAssertTrue(ExperimentalFlags(defaults: d).isOn(.hideMIDIStatus))
+        XCTAssertEqual(ExperimentalFlag.hideMIDIStatus.key, "x.hideMIDIStatus")
+    }
+
     func testEveryFlagHasCategoryAndSummary() {
         for flag in ExperimentalFlag.allCases {
             XCTAssertFalse(flag.title.isEmpty)

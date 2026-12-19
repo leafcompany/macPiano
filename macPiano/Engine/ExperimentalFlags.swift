@@ -17,11 +17,12 @@ enum ExperimentalFlag: String, CaseIterable {
     case liquidGlassSwitches
     case logoSymbol
     case harpsichordVelocity
+    case hideMIDIStatus
 
     var key: String { "x." + rawValue }
     var category: FlagCategory {
         switch self {
-        case .liquidGlassSwitches, .logoSymbol: return .appearance
+        case .liquidGlassSwitches, .logoSymbol, .hideMIDIStatus: return .appearance
         case .harpsichordVelocity: return .sound
         }
     }
@@ -30,6 +31,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "Liquid Glass Sustain & Scroll switch"
         case .logoSymbol: return "Use an SF Symbol as the logo"
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
+        case .hideMIDIStatus: return "Hide MIDI status"
         }
     }
     var summary: String {
@@ -37,6 +39,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "The switch button turns into clear Liquid Glass while you press it."
         case .logoSymbol: return "Replaces the macPiano logo in the main window with an SF Symbol of your choice."
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
+        case .hideMIDIStatus: return "Hides the MIDI device line under the keyboard."
         }
     }
     // Needs macOS 26 or later (Liquid Glass).
@@ -45,7 +48,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol: return true
+        case .harpsichordVelocity, .logoSymbol, .hideMIDIStatus: return true
         }
     }
     var unavailableReason: String? {

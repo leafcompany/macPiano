@@ -59,6 +59,7 @@ struct OctaveLabel: View {
 
 struct ContentView: View {
     @ObservedObject var piano: PianoEngine
+    @ObservedObject private var flags = ExperimentalFlags.shared
 
     private var header: some View {
         HStack(spacing: 10) {
@@ -127,7 +128,8 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        if !piano.midiSources.isEmpty {
+        // Experimental 'Hide MIDI status': the line is not rendered at all, so its space goes too (MIDI input still works).
+        if !piano.midiSources.isEmpty && !flags.isOn(.hideMIDIStatus) {
             Text("MIDI: " + piano.midiSources.joined(separator: ", ")).font(.caption).foregroundColor(.secondary)
         }
     }
