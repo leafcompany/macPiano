@@ -394,3 +394,7 @@ Layout:
 
 ## Round 68 change-log (repo moved to leafcompany)
 - Repo is now github.com/leafcompany/macPiano. origin updated; Check for Updates (Engine/Updates.swift `releasesURL`), the About GitHub link (Views/AboutView.swift `repoURL`), the clone URL in README Build steps and the update test fixtures use the new address. Ko-fi links (yosemitejazz) unchanged. README line 9 (Releases link) left as Liz wrote it; it redirects.
+
+## Round 69 change-log (GPL-3.0 license)
+- Liz chose GPL-3.0 for the source code: LICENSE (unmodified GNU text) plus a License section in README. Standing instruction: the names macPiano and Leaf Company., the logos, icon and banners are NOT part of the license. Use the TM sign, never the (R) sign: nothing is registered yet, in Guatemala or the US.
+- Not changed: the About window and NSHumanReadableCopyright still say "All rights reserved.", which does not match the GPL (ask Liz before changing the text).
