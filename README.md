@@ -77,4 +77,14 @@ Scripts/generate-project.sh
 
 macPiano is free and open source. If you enjoy it, you can support it on [Ko-fi](https://ko-fi.com/yosemitejazz).
 
+## License
+
+The macPiano source code is licensed under the [GNU General Public License v3.0](LICENSE). You can use, study, change and share it. If you share your own version, share its source code under the same license.
+
+Copyright © 2026 Leaf Company.
+
+The names and artwork are not part of that license. macPiano™ and Leaf Company.™ are trademarks of Leaf Company. The names, logos, app icon and banners (in `assets`, `dmg` and the app's asset catalog) are all rights reserved. If you publish your own version, give it a different name, icon and logo.
+
+Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. macPiano is not affiliated with or endorsed by Apple.
+
 Made by Leaf Company.
