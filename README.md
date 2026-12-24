@@ -6,7 +6,7 @@ Play the piano with your Mac's keyboard. macPiano turns the keys you type on int
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/yosemitejazz/macPiano/releases).
+Get the latest version from [Releases](https://github.com/leafcompany/macPiano/releases).
 
 Open the download and drag macPiano to Applications. If macOS says it can't check macPiano for malware, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
 
