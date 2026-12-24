@@ -2,15 +2,30 @@
 
 <img width="1552" height="501" alt="Screenshot 2026-12-17 at 9 08 53 AM" src="https://github.com/user-attachments/assets/d553252b-1ad2-4121-8084-5caebb4d1718" />
 
-Play the piano with your Mac's keyboard. macPiano turns the keys you type on into piano keys, and also works with your mouse, trackpad, touch screen or a MIDI keyboard.
+**Play the piano with your Mac's keyboard.** Free and open source.
 
-## Download
+macPiano turns the keys you type on into piano keys. It also works with your mouse, trackpad, touch screen or a MIDI keyboard.
 
-Get the latest version from [Releases](https://github.com/leafcompany/macPiano/releases).
+## What's inside
 
-Open the download and drag macPiano to Applications. If macOS says it can't check macPiano for malware, open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+<img width="700" height="191" alt="gif showing the macPiano Scale mode" src="https://github.com/user-attachments/assets/3cfca50e-d89f-4aa4-90f3-fe39f2df8a6e" />
 
-Requires macOS 15 or later. Runs on Apple silicon and Intel.
+- **Scale mode.** Pick a key and one of 41 scales, from major and minor to bebop, and the keyboard plays only the notes of that scale, so you can't hit a wrong note.
+- **Touch Mode (beta).** Play with your fingers, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar. (macOS 27 or later)
+- **Your own sounds.** Use Apple's built-in instruments, or load any .sf2 or .dls soundfont and pick its instruments from a searchable list.
+- **A bigger keyboard than a real piano,** or switch to a real piano's 88 keys.
+- **Chord display** that names what you play in jazz notation.
+- **Sustain pedal, pitch bend, velocity and octave shift,** all from the keyboard.
+- **Transpose** to any key with one click per semitone.
+- **MIDI keyboard support.** Use macPiano as a synth, with notes, velocity, pitch wheel, sustain pedal and program change.
+
+## Install
+
+Requires macOS 15 or later, on Apple silicon or Intel.
+
+1. Download **macPiano.dmg** from [Releases](https://github.com/leafcompany/macPiano/releases) and open it.
+2. Drag macPiano to Applications and open it.
+3. macPiano isn't notarized by Apple, because that requires a $99/year membership. If macOS blocks it, go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
 
 ## Play
 
@@ -28,18 +43,6 @@ The keys follow Logic Pro's Musical Typing layout:
 
 - Click and drag across the keys for a glissando. Velocity follows where you click on the key.
 - The Sustain switch locks the pedal down.
-- MIDI keyboards work too: notes, velocity, pitch wheel, sustain pedal and program change.
-
-## Features
-
-<img width="700" height="191" alt="gif showing the macPiano Scale mode" src="https://github.com/user-attachments/assets/3cfca50e-d89f-4aa4-90f3-fe39f2df8a6e" />
-
-- **Scale mode.** Pick a key and one of 41 scales, from major and minor to the bebop scales, and the keyboard plays only the notes of that scale, so you can't hit a wrong note.
-- **Touch Mode.** Play with your fingers using macOS 27 touch, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar.
-- **Your own sounds.** Use Apple's built-in General MIDI instruments, or load any .sf2 or .dls soundfont and pick its instruments from a searchable list.
-- **A bigger keyboard than a real piano**, or switch to a real piano's 88 keys.
-- **Chord display** that names what you play in jazz chord notation.
-- Sustain pedal, pitch bend, velocity, octave shift and transpose, all from the keyboard.
 
 ## Build
 
@@ -72,6 +75,6 @@ Scripts/generate-project.sh
 
 ## Support
 
-macPiano is free. If you enjoy it, you can support it on [Ko-fi](https://ko-fi.com/yosemitejazz).
+macPiano is free and open source. If you enjoy it, you can support it on [Ko-fi](https://ko-fi.com/yosemitejazz).
 
 Made by Leaf Company.
