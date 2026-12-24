@@ -85,6 +85,6 @@ Copyright © 2026 Leaf Company.
 
 The names and artwork are not part of that license. macPiano™ and Leaf Company.™ are trademarks of Leaf Company. The names, logos, app icon and banners (in `assets`, `dmg` and the app's asset catalog) are all rights reserved. If you publish your own version, give it a different name, icon and logo.
 
-Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. macPiano is not affiliated with or endorsed by Apple.
+Mac, MacBook Pro, macOS, iPad, Logic Pro and Xcode are trademarks of Apple Inc., registered in the U.S. and other countries and regions. macPiano is not affiliated with or endorsed by Apple.
 
 Made by Leaf Company.
