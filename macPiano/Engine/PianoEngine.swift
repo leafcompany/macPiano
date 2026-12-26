@@ -694,8 +694,11 @@ final class PianoEngine: ObservableObject {
         }
     }
 
+    // Experimental flag: ` ] \\ play extra notes (ISO keyboards).
+    var isoKeysOn: Bool { return ExperimentalFlags.shared.isOn(.isoKeys) }
+
     private func isActiveKey(_ code: UInt16) -> Bool {
-        return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey)
+        return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey, isoKeys: isoKeysOn)
     }
 
     private func keysSuspended() -> Bool {
@@ -781,7 +784,7 @@ final class PianoEngine: ObservableObject {
         let flags = CGEventSource.flagsState(.combinedSessionState)
         let modifiersDown = flags.contains(.maskCommand) || flags.contains(.maskControl)
         let mayStart = KeyInputPolicy.pollMayStart(suspended: suspended, mouseHeldInApp: mouseDownInApp, modifiersDown: modifiersDown)
-        for code in KeyMap.tracked {
+        for code in KeyMap.tracked + (isoKeysOn ? KeyMap.isoTracked : []) {
             if !isActiveKey(code) { continue }
             let down = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(code))
             if down {
@@ -801,10 +804,11 @@ final class PianoEngine: ObservableObject {
     func handleKeyDown(_ code: UInt16) {
         if downKeys.contains(code) { return }
         downKeys.insert(code)
-        if KeyMap.notes[code] != nil {
+        let iso = isoKeysOn
+        if KeyMap.isNoteKey(code, isoKeys: iso) {
             // With a scale on, black-key letters are silent. The note is stored per key, so a later release
             // is correct even if the scale or octave changed while the key was held.
-            guard let offset = KeyMap.offset(for: code, scale: scale) else { return }
+            guard let offset = KeyMap.offset(for: code, scale: scale, isoKeys: iso) else { return }
             let note = baseNote + offset
             // No key on screen for this note (above the top key): silent, no beep, nothing to release.
             if !keyboardRange.contains(note) { return }

@@ -4,6 +4,7 @@ struct PianoKeyboard: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var notes: NoteState
     @ObservedObject var scroll: TouchScrollState
+    @ObservedObject private var flags = ExperimentalFlags.shared
 
     private func blackOffset(_ n: Int, whites: [Int], whiteW: CGFloat, blackW: CGFloat) -> CGFloat {
         let before = whites.filter { $0 < n }.count
@@ -11,9 +12,10 @@ struct PianoKeyboard: View {
     }
 
     private func letter(for n: Int, base: Int, scale: Scale?) -> String? {
-        guard let scale = scale else { return KeyMap.labels[n - base] }
-        guard let i = scale.letterIndex(for: n, base: base) else { return nil }
-        return KeyMap.scaleLabels[i]
+        let iso = flags.isOn(.isoKeys)
+        guard let scale = scale else { return KeyMap.label(forOffset: n - base, isoKeys: iso) }
+        guard let i = scale.letterStep(for: n, base: base, isoKeys: iso) else { return nil }
+        return KeyMap.scaleLabel(step: i)
     }
 
     // Geometry of the keys that are drawn. Normally the keys fill the width. In Touch Mode the keys have a physical
@@ -100,7 +102,7 @@ struct PianoKeyboard: View {
                         .transition(.identity)
                 }
                 ForEach(l.blacks, id: \.self) { n in
-                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.labels[n - base] : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.label(forOffset: n - base, isoKeys: flags.isOn(.isoKeys)) : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.blackW, height: size.height * 0.62)
                         .offset(x: l.originX + blackOffset(n, whites: l.whites, whiteW: l.whiteW, blackW: l.blackW))
                         .transition(.identity)

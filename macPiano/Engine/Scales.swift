@@ -28,7 +28,9 @@ struct Scale: Identifiable, Equatable {
 
     // Semitone offset from the root for scale step i (0, 1, 2, ...); steps past the last degree wrap into the next octave.
     func offset(step i: Int) -> Int {
-        return intervals[i % intervals.count] + 12 * (i / intervals.count)
+        let n = intervals.count
+        let octave = Int((Double(i) / Double(n)).rounded(.down))   // floor, so step -1 is the top degree of the octave below
+        return intervals[i - octave * n] + 12 * octave
     }
 
     // On-screen keyboard in scale mode: one white key per scale degree, no black keys.
@@ -50,6 +52,13 @@ struct Scale: Identifiable, Equatable {
     // Which computer-keyboard letter (0...10, KeyMap.scaleRow order) plays this note when the base note is `base`; nil if none does.
     func letterIndex(for note: Int, base: Int) -> Int? {
         return (0..<KeyMap.scaleRow.count).first { base + offset(step: $0) == note }
+    }
+
+    // Like letterIndex, but returns the scale STEP (-1 and 11...12 are the ISO extra keys when isoKeys is on); use KeyMap.scaleLabel(step:).
+    func letterStep(for note: Int, base: Int, isoKeys: Bool) -> Int? {
+        if let i = letterIndex(for: note, base: base) { return i }
+        guard isoKeys else { return nil }
+        return [-1, 11, 12].first { base + offset(step: $0) == note }
     }
 
     func matches(_ query: String) -> Bool {
