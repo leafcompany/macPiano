@@ -36,8 +36,8 @@ enum KeyMap {
     // keyCode -> semitone offset from the base C: ` = B below the A key's C, ] = F# above the ' key's F, \ = G above that.
     static let isoNotes: [UInt16: Int] = [isoGrave: -1, isoRightBracket: 18, isoBackslash: 19]
     static let isoLabels: [Int: String] = [-1: "`", 18: "]", 19: "\\"]
-    // With a scale on: the scale step each extra key plays (` = the degree below step 0, ] and \ = the two degrees above the ' key's step 10).
-    static let isoScaleSteps: [UInt16: Int] = [isoGrave: -1, isoRightBracket: 11, isoBackslash: 12]
+    // With a scale on: the scale step each extra key plays (` = the degree below step 0, \ = step 11, the degree right after '). ] is silent: scale mode has white keys only.
+    static let isoScaleSteps: [UInt16: Int] = [isoGrave: -1, isoBackslash: 11]
     static let isoTracked: [UInt16] = [isoGrave, isoRightBracket, isoBackslash]
 
     static func isNoteKey(_ code: UInt16, isoKeys: Bool = false) -> Bool {
@@ -47,13 +47,12 @@ enum KeyMap {
     static func label(forOffset o: Int, isoKeys: Bool = false) -> String? {
         return labels[o] ?? (isoKeys ? isoLabels[o] : nil)
     }
-    // Letter for a scale step: 0...10 = A S D F G H J K L ; ', -1 / 11 / 12 = the ISO keys.
+    // Letter for a scale step: 0...10 = A S D F G H J K L ; ', -1 = `, 11 = \ (the ISO keys; ] has no scale step).
     static func scaleLabel(step: Int) -> String? {
         if step >= 0 && step < scaleLabels.count { return scaleLabels[step] }
         switch step {
         case -1: return isoLabels[-1]
-        case scaleLabels.count: return isoLabels[18]
-        case scaleLabels.count + 1: return isoLabels[19]
+        case scaleLabels.count: return isoLabels[19]
         default: return nil
         }
     }

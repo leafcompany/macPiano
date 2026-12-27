@@ -31,8 +31,8 @@ final class ISOKeysTests: XCTestCase {
         let major = Scale.find("major-ionian")!                   // C D E F G A B
         XCTAssertEqual(KeyMap.offset(for: KeyMap.isoGrave, scale: major, isoKeys: true), -1)          // B below
         XCTAssertEqual(KeyMap.offset(for: 39, scale: major, isoKeys: true), 17)                        // ' = step 10 = F next octave
-        XCTAssertEqual(KeyMap.offset(for: KeyMap.isoRightBracket, scale: major, isoKeys: true), 19)   // step 11 = G
-        XCTAssertEqual(KeyMap.offset(for: KeyMap.isoBackslash, scale: major, isoKeys: true), 21)       // step 12 = A
+        XCTAssertNil(KeyMap.offset(for: KeyMap.isoRightBracket, scale: major, isoKeys: true))         // ] is silent in scale mode (white keys only)
+        XCTAssertEqual(KeyMap.offset(for: KeyMap.isoBackslash, scale: major, isoKeys: true), 19)       // step 11 = G, the degree right after '
         XCTAssertNil(KeyMap.offset(for: KeyMap.isoGrave, scale: major))                                // flag off: silent
         let penta = Scale.find("minor-pentatonic")!               // 0 3 5 7 10
         XCTAssertEqual(KeyMap.offset(for: KeyMap.isoGrave, scale: penta, isoKeys: true), -2)           // Bb below
@@ -51,8 +51,8 @@ final class ISOKeysTests: XCTestCase {
         XCTAssertNil(major.letterStep(for: 59, base: 60, isoKeys: false))
         XCTAssertEqual(major.letterStep(for: 59, base: 60, isoKeys: true), -1)
         XCTAssertEqual(KeyMap.scaleLabel(step: -1), "`")
-        XCTAssertEqual(KeyMap.scaleLabel(step: 11), "]")
-        XCTAssertEqual(KeyMap.scaleLabel(step: 12), "\\")
+        XCTAssertEqual(KeyMap.scaleLabel(step: 11), "\\")
+        XCTAssertNil(KeyMap.scaleLabel(step: 12))
         XCTAssertEqual(KeyMap.scaleLabel(step: 10), "'")
         XCTAssertEqual(major.letterStep(for: 60, base: 60, isoKeys: true), 0)
     }
@@ -112,11 +112,11 @@ final class ISOKeysTests: XCTestCase {
         XCTAssertEqual(piano.activeNotes, [])
         piano.handleKeyUp(KeyMap.isoGrave)
 
-        // Scale on: C major, base 60: ` = B2 (59), ] = step 11 = G4 (79), \ = step 12 = A4 (81).
+        // Scale on: C major, base 60: ` = B2 (59), ] silent, \ = step 11 = G4 (79).
         piano.octaveShift = 0
         piano.settings.scaleID = "major-ionian"
         for c in keys { piano.handleKeyDown(c) }
-        XCTAssertEqual(piano.activeNotes, [59, 79, 81])
+        XCTAssertEqual(piano.activeNotes, [59, 79])
         for c in keys { piano.handleKeyUp(c) }
         flags.set(.isoKeys, false)
         for c in keys { piano.handleKeyDown(c) }
