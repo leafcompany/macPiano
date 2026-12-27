@@ -21,6 +21,8 @@
 		2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */; };
 		38737AE65F83EBD72FB1F837 /* ISOKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */; };
 		388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */; };
+		38F369E599F3247575E67212 /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF846494077D9046A865BB4 /* ChordMemory.swift */; };
+		394EB143FA4F9662E928F482 /* ChordMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */; };
 		3C1284414C997B8F566E651B /* PedalSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059D8C7AAEF120BD8C426438 /* PedalSwitch.swift */; };
 		458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */; };
 		4604B74D11D28E376F8C6749 /* KeyStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A9C5CD34F69279372B01790 /* KeyStepper.swift */; };
@@ -86,6 +88,7 @@
 		44C6BEFC86EA17D467B84AB5 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		483061DB34863A833EBAD2FD /* Icon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Icon.icon; sourceTree = "<group>"; };
 		4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatesTests.swift; sourceTree = "<group>"; };
+		4EF846494077D9046A865BB4 /* ChordMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemory.swift; sourceTree = "<group>"; };
 		62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteNames.swift; sourceTree = "<group>"; };
 		692D67E4B8A7E08D9049B962 /* ScalesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalesTests.swift; sourceTree = "<group>"; };
 		6AF0832B9BAEF0980660D032 /* ScalePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalePicker.swift; sourceTree = "<group>"; };
@@ -111,6 +114,7 @@
 		D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupportTests.swift; sourceTree = "<group>"; };
 		DBEEB335F253D6855E944F45 /* BankReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReader.swift; sourceTree = "<group>"; };
 		E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBridge.swift; sourceTree = "<group>"; };
+		E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemoryTests.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardRangeTests.swift; sourceTree = "<group>"; };
@@ -131,6 +135,7 @@
 			children = (
 				9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */,
 				DBEEB335F253D6855E944F45 /* BankReader.swift */,
+				4EF846494077D9046A865BB4 /* ChordMemory.swift */,
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
 				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
 				C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */,
@@ -227,6 +232,7 @@
 			children = (
 				25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */,
 				2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */,
+				E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */,
 				28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */,
 				F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */,
 				1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */,
@@ -374,6 +380,7 @@
 				2204411983FEBB3B4018407C /* AboutView.swift in Sources */,
 				1F724E4815663E596C8703CC /* AudioLatency.swift in Sources */,
 				0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */,
+				38F369E599F3247575E67212 /* ChordMemory.swift in Sources */,
 				6BB317739E984D22EDA2075F /* Chords.swift in Sources */,
 				97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */,
 				CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */,
@@ -409,6 +416,7 @@
 			files = (
 				D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */,
 				8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */,
+				394EB143FA4F9662E928F482 /* ChordMemoryTests.swift in Sources */,
 				95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */,
 				458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */,
 				38737AE65F83EBD72FB1F837 /* ISOKeysTests.swift in Sources */,

@@ -50,6 +50,7 @@ final class PianoEngine: ObservableObject {
     @Published private(set) var pedal = PedalState() {
         didSet {
             guard pedal.isDown != oldValue.isDown else { return }
+            if !pedal.isDown { noteState.chord.pedalUp() }
             sampler.sendController(64, withValue: pedal.isDown ? 127 : 0, onChannel: 0)
         }
     }
@@ -105,7 +106,7 @@ final class PianoEngine: ObservableObject {
     // Name of the note a key sounds as (transpose included): used for the C-key labels and the octave range text, e.g. E♭3 at +3.
     func soundingName(_ n: Int) -> String { return noteName(n + settings.transpose) }
     var chordName: String? {
-        return ChordNamer.name(notes: activeNotes.map { $0 + settings.transpose }, major7Style: settings.major7Style, sharps: sharps)
+        return ChordNamer.name(notes: Array(noteState.chord.pitches), major7Style: settings.major7Style, sharps: sharps)
     }
     // True when Touch Mode is on and this macOS supports it (macOS 27); the keys then come from the scrollable strip.
     var touchModeOn: Bool {
@@ -195,6 +196,7 @@ final class PianoEngine: ObservableObject {
         }
     }
 
+    // Runs at launch, after an output device switch and after every engine configuration change.
     private func startEngine() {
         let device = engine.outputNode.auAudioUnit.deviceID
         let previousBuffer = AudioLatency.lower(device)
@@ -253,6 +255,7 @@ final class PianoEngine: ObservableObject {
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
+                    self.noteState.chord.pedalUp()   // the old sound's ringing notes are gone
                     self.presets = list
                     self.presetIndex = index
                     self.soundFontURL = url
@@ -280,6 +283,7 @@ final class PianoEngine: ObservableObject {
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
+                    self.noteState.chord.pedalUp()
                     self.presetIndex = i
                     self.statusMessage = result.message
                     self.sendBendRange()
@@ -519,6 +523,7 @@ final class PianoEngine: ObservableObject {
         if s >= 0 && s <= 127 {
             sampler.startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
             sounding[note] = s
+            noteState.chord.noteOn(note, pitch: s, pedalDown: pedal.isDown, locked: pedal.locked, now: ProcessInfo.processInfo.systemUptime)
         }
         activeNotes.insert(note)
     }
@@ -528,6 +533,7 @@ final class PianoEngine: ObservableObject {
         if let s = sounding.removeValue(forKey: note) {
             sampler.stopNote(UInt8(s), onChannel: 0)
         }
+        noteState.chord.noteOff(note, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
         activeNotes.remove(note)
     }
 
@@ -566,6 +572,7 @@ final class PianoEngine: ObservableObject {
         }
         sounding.removeAll()
         activeNotes.removeAll()
+        noteState.chord.clear()
         heldKeys.removeAll()
         mouseNote = nil
         _ = touchNotes.clear()
@@ -937,7 +944,7 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    private func handleMIDI(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) {
+    func handleMIDI(_ status: UInt8, _ d1: UInt8, _ d2: UInt8) {
         if status < 0xF0 && settings.midiChannel != 0 && Int(status & 0x0F) != settings.midiChannel - 1 { return }
         if (status & 0xF0) == 0xC0 && settings.ignoreProgramChange { return }
         switch status & 0xF0 {

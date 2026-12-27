@@ -112,7 +112,8 @@ enum KeyMap {
 // Which notes are down. Kept apart from the engine so playing notes only redraws the keyboard and chord box,
 // never the menus and pickers (which used to rebuild while a menu was open).
 final class NoteState: ObservableObject {
-    @Published var active = Set<Int>()
+    @Published var active = Set<Int>()       // keys lit on screen
+    @Published var chord = ChordMemory()     // notes the chord display names (held + sustained)
 }
 
 // Which part of the key strip Touch Mode shows. Own object so scrolling only redraws the keyboard and the octave label.
