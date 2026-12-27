@@ -20,13 +20,14 @@ enum ExperimentalFlag: String, CaseIterable {
     case harpsichordVelocity
     case hideMIDIStatus
     case isoKeys
+    case jisKeys
 
     var key: String { "x." + rawValue }
     var category: FlagCategory {
         switch self {
         case .liquidGlassSwitches, .logoSymbol, .hideMIDIStatus: return .appearance
         case .harpsichordVelocity: return .sound
-        case .isoKeys: return .keyboard
+        case .isoKeys, .jisKeys: return .keyboard
         }
     }
     var title: String {
@@ -36,6 +37,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
         case .hideMIDIStatus: return "Hide MIDI status"
         case .isoKeys: return "Extra keys for ISO keyboards"
+        case .jisKeys: return "Extra keys for JIS keyboards"
         }
     }
     var summary: String {
@@ -45,6 +47,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
         case .hideMIDIStatus: return "Hides the MIDI device line under the keyboard."
         case .isoKeys: return "` plays B below, ] plays F\u{266F} and \\ plays G above."
+        case .jisKeys: return "[ plays F\u{266F} and ] plays G above."
         }
     }
     // Needs macOS 26 or later (Liquid Glass).
@@ -53,7 +56,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol, .hideMIDIStatus, .isoKeys: return true
+        case .harpsichordVelocity, .logoSymbol, .hideMIDIStatus, .isoKeys, .jisKeys: return true
         }
     }
     var unavailableReason: String? {
@@ -86,7 +89,13 @@ final class ExperimentalFlags: ObservableObject {
     func set(_ flag: ExperimentalFlag, _ on: Bool) {
         defaults.set(on, forKey: flag.key)
         values[flag.key] = on
+        // A keyboard is either ISO or JIS: turning one on turns the other off.
+        if on, flag == .isoKeys { set(.jisKeys, false) }
+        if on, flag == .jisKeys { set(.isoKeys, false) }
     }
+
+    // The extra note keys in use. Both flags can only be on if the saved settings were edited by hand; JIS wins then.
+    var extraKeys: ExtraKeys { isOn(.jisKeys) ? .jis : isOn(.isoKeys) ? .iso : .none }
 
     // Picks the logo symbol. An invalid name is ignored (returns false) and nothing changes.
     @discardableResult

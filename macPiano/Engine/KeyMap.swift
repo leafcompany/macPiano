@@ -1,5 +1,42 @@
 import Foundation
 
+// MARK: - Extra note keys of ISO and JIS keyboards (experimental flags isoKeys / jisKeys, off by default)
+
+// Keys are physical key codes, so the same two positions work on both; only the printed characters differ:
+//   50 kVK_ANSI_Grave         ISO `  (left of Z)       JIS: no such key
+//   30 kVK_ANSI_RightBracket  ISO ]  (right of P, +2)  JIS [
+//   42 kVK_ANSI_Backslash     ISO \  (next to Return)  JIS ]
+enum ExtraKeys {
+    case none, iso, jis
+
+    static let grave: UInt16 = 50
+    static let rightBracket: UInt16 = 30
+    static let backslash: UInt16 = 42
+
+    // keyCode -> semitone offset from the base C: 50 = B below the A key's C, 30 = F# above the ' key's F, 42 = G above that.
+    var notes: [UInt16: Int] {
+        switch self {
+        case .none: return [:]
+        case .iso: return [ExtraKeys.grave: -1, ExtraKeys.rightBracket: 18, ExtraKeys.backslash: 19]
+        case .jis: return [ExtraKeys.rightBracket: 18, ExtraKeys.backslash: 19]
+        }
+    }
+    // With a scale on: the scale step each key plays (50 = the degree below step 0, 42 = step 11, the degree right
+    // after '). Key 30 is silent: scale mode has white keys only.
+    var scaleSteps: [UInt16: Int] {
+        return [ExtraKeys.grave: -1, ExtraKeys.backslash: 11].filter { notes[$0.key] != nil }
+    }
+    // Semitone offset -> the character printed on the key. JIS also prints : on the key that is ' elsewhere.
+    var labels: [Int: String] {
+        switch self {
+        case .none: return [:]
+        case .iso: return [-1: "`", 18: "]", 19: "\\"]
+        case .jis: return [17: ":", 18: "[", 19: "]"]
+        }
+    }
+    var codes: [UInt16] { return Array(notes.keys) }
+}
+
 // MARK: - Key map (physical key codes, so it matches Logic on any keyboard layout)
 
 enum KeyMap {
@@ -28,33 +65,18 @@ enum KeyMap {
         0: "A", 1: "W", 2: "S", 3: "E", 4: "D", 5: "F", 6: "T", 7: "G", 8: "Y",
         9: "H", 10: "U", 11: "J", 12: "K", 13: "O", 14: "L", 15: "P", 16: ";", 17: "'"
     ]
-    // Extra note keys for ISO keyboards (experimental flag isoKeys, off by default). Physical key codes:
-    // 50 = the key left of Z on ISO Macs (kVK_ANSI_Grave), 30 = ] (kVK_ANSI_RightBracket), 42 = \ (kVK_ANSI_Backslash, next to Return on ISO).
-    static let isoGrave: UInt16 = 50
-    static let isoRightBracket: UInt16 = 30
-    static let isoBackslash: UInt16 = 42
-    // keyCode -> semitone offset from the base C: ` = B below the A key's C, ] = F# above the ' key's F, \ = G above that.
-    static let isoNotes: [UInt16: Int] = [isoGrave: -1, isoRightBracket: 18, isoBackslash: 19]
-    static let isoLabels: [Int: String] = [-1: "`", 18: "]", 19: "\\"]
-    // With a scale on: the scale step each extra key plays (` = the degree below step 0, \ = step 11, the degree right after '). ] is silent: scale mode has white keys only.
-    static let isoScaleSteps: [UInt16: Int] = [isoGrave: -1, isoBackslash: 11]
-    static let isoTracked: [UInt16] = [isoGrave, isoRightBracket, isoBackslash]
-
-    static func isNoteKey(_ code: UInt16, isoKeys: Bool = false) -> Bool {
-        return notes[code] != nil || (isoKeys && isoNotes[code] != nil)
+    static func isNoteKey(_ code: UInt16, extra: ExtraKeys = .none) -> Bool {
+        return notes[code] != nil || extra.notes[code] != nil
     }
     // Letter drawn on the key that plays this semitone offset from the base C (scale off).
-    static func label(forOffset o: Int, isoKeys: Bool = false) -> String? {
-        return labels[o] ?? (isoKeys ? isoLabels[o] : nil)
+    static func label(forOffset o: Int, extra: ExtraKeys = .none) -> String? {
+        return extra.labels[o] ?? labels[o]
     }
-    // Letter for a scale step: 0...10 = A S D F G H J K L ; ', -1 = `, 11 = \ (the ISO keys; ] has no scale step).
-    static func scaleLabel(step: Int) -> String? {
-        if step >= 0 && step < scaleLabels.count { return scaleLabels[step] }
-        switch step {
-        case -1: return isoLabels[-1]
-        case scaleLabels.count: return isoLabels[19]
-        default: return nil
-        }
+    // Letter for a scale step: 0...10 = A S D F G H J K L ; ', plus the steps of the extra keys (-1 and 11).
+    static func scaleLabel(step: Int, extra: ExtraKeys = .none) -> String? {
+        let code = step >= 0 && step < scaleRow.count ? scaleRow[step] : extra.scaleSteps.first { $0.value == step }?.key
+        guard let key = code, let offset = notes[key] ?? extra.notes[key] else { return nil }
+        return label(forOffset: offset, extra: extra)
     }
 
     // The white-key row, left to right. With a scale selected these play the scale steps 0...10.
@@ -65,10 +87,10 @@ enum KeyMap {
     static let blackKeys: Set<UInt16> = [13, 14, 17, 16, 32, 31, 35]
 
     // Semitone offset from the base note for a note key, or nil if the key makes no sound (black keys with a scale on).
-    static func offset(for code: UInt16, scale: Scale?, isoKeys: Bool = false) -> Int? {
-        guard let scale = scale else { return notes[code] ?? (isoKeys ? isoNotes[code] : nil) }
+    static func offset(for code: UInt16, scale: Scale?, extra: ExtraKeys = .none) -> Int? {
+        guard let scale = scale else { return notes[code] ?? extra.notes[code] }
         if let step = scaleRow.firstIndex(of: code) { return scale.offset(step: step) }
-        if isoKeys, let step = isoScaleSteps[code] { return scale.offset(step: step) }
+        if let step = extra.scaleSteps[code] { return scale.offset(step: step) }
         return nil
     }
 

@@ -10,8 +10,8 @@ enum KeyInputPolicy {
     // Which computer keys do anything. sustainKey: 0 = Space and Tab, 1 = Space only, 2 = Tab only (Settings).
     // The computer-keyboard piano works in Mouse Mode and Touch Mode alike (Round 49 reverted the Round 48 rule that
     // switched it off in Touch Mode). Unmapped keys are silently swallowed by the rule in PianoEngine.
-    static func isActiveKey(_ code: UInt16, sustainKey: Int, isoKeys: Bool = false) -> Bool {
-        if isoKeys && KeyMap.isoNotes[code] != nil { return true }
+    static func isActiveKey(_ code: UInt16, sustainKey: Int, extra: ExtraKeys = .none) -> Bool {
+        if extra.notes[code] != nil { return true }
         if code == KeyMap.sustain { return sustainKey != 2 }
         if code == KeyMap.sustainAlt { return sustainKey != 1 }
         return KeyMap.isMapped(code)

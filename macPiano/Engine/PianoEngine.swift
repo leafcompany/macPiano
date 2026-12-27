@@ -695,11 +695,11 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    // Experimental flag: ` ] \\ play extra notes (ISO keyboards).
-    var isoKeysOn: Bool { return ExperimentalFlags.shared.isOn(.isoKeys) }
+    // Experimental flags: the extra note keys of ISO or JIS keyboards.
+    var extraKeys: ExtraKeys { return ExperimentalFlags.shared.extraKeys }
 
     private func isActiveKey(_ code: UInt16) -> Bool {
-        return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey, isoKeys: isoKeysOn)
+        return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey, extra: extraKeys)
     }
 
     private func keysSuspended() -> Bool {
@@ -785,7 +785,7 @@ final class PianoEngine: ObservableObject {
         let suspended = keysSuspended()
         let flags = CGEventSource.flagsState(.combinedSessionState)
         let modifiersDown = flags.contains(.maskCommand) || flags.contains(.maskControl)
-        for code in KeyMap.tracked + (isoKeysOn ? KeyMap.isoTracked : []) {
+        for code in KeyMap.tracked + extraKeys.codes {
             if !isActiveKey(code) { continue }
             let down = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(code))
             if down {
@@ -809,11 +809,11 @@ final class PianoEngine: ObservableObject {
     func handleKeyDown(_ code: UInt16) {
         if downKeys.contains(code) { return }
         downKeys.insert(code)
-        let iso = isoKeysOn
-        if KeyMap.isNoteKey(code, isoKeys: iso) {
+        let extra = extraKeys
+        if KeyMap.isNoteKey(code, extra: extra) {
             // With a scale on, black-key letters are silent. The note is stored per key, so a later release
             // is correct even if the scale or octave changed while the key was held.
-            guard let offset = KeyMap.offset(for: code, scale: scale, isoKeys: iso) else { return }
+            guard let offset = KeyMap.offset(for: code, scale: scale, extra: extra) else { return }
             let note = baseNote + offset
             // No key on screen for this note (above the top key): silent, no beep, nothing to release.
             if !keyboardRange.contains(note) { return }

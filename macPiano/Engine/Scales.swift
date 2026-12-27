@@ -54,11 +54,10 @@ struct Scale: Identifiable, Equatable {
         return (0..<KeyMap.scaleRow.count).first { base + offset(step: $0) == note }
     }
 
-    // Like letterIndex, but returns the scale STEP (-1 and 11 are the ISO extra keys when isoKeys is on); use KeyMap.scaleLabel(step:).
-    func letterStep(for note: Int, base: Int, isoKeys: Bool) -> Int? {
+    // Like letterIndex, but returns the scale STEP (-1 and 11 are the ISO / JIS extra keys); use KeyMap.scaleLabel(step:extra:).
+    func letterStep(for note: Int, base: Int, extra: ExtraKeys) -> Int? {
         if let i = letterIndex(for: note, base: base) { return i }
-        guard isoKeys else { return nil }
-        return [-1, 11].first { base + offset(step: $0) == note }
+        return extra.scaleSteps.values.first { base + offset(step: $0) == note }
     }
 
     func matches(_ query: String) -> Bool {
