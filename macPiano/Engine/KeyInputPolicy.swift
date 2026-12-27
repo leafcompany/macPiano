@@ -21,7 +21,12 @@ enum KeyInputPolicy {
     // position (ScrollOctave), so these keys are swallowed silently.
     static func octaveShiftActive(touchMode: Bool) -> Bool { return !touchMode }
 
-    static func pollMayStart(suspended: Bool, mouseHeldInApp: Bool, modifiersDown: Bool) -> Bool {
-        return !suspended && mouseHeldInApp && !modifiersDown
+    // seenUp: the poll has itself read this key as UP since it last read it down (a real press is an up -> down
+    // edge). A key the system reports as down from the very first poll (a stale state: a synthetic key-down
+    // posted without its key-up, a driver glitch) never had that edge, so it can never start a note on its own;
+    // the first real press and release clears the state. Round 72 (1.0.3): a stale 'down' for key 42 (\) started G
+    // whenever a mouse button was held in the app, and it only stopped when the key was pressed again.
+    static func pollMayStart(suspended: Bool, mouseHeldInApp: Bool, modifiersDown: Bool, seenUp: Bool) -> Bool {
+        return !suspended && mouseHeldInApp && !modifiersDown && seenUp
     }
 }

@@ -4,16 +4,21 @@ import XCTest
 final class KeyInputPolicyTests: XCTestCase {
     func testPollNeverStartsKeysWithoutAMouseHeldInTheApp() {
         // Spotlight, Raycast, input methods: macPiano stays active and key but gets no key events.
-        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: false, modifiersDown: false))
+        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: false, modifiersDown: false, seenUp: true))
     }
 
     func testPollMayStartKeysWhileAControlHoldsTheMouse() {
-        XCTAssertTrue(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: true, modifiersDown: false))
+        XCTAssertTrue(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: true, modifiersDown: false, seenUp: true))
+    }
+
+    // Round 72: key 42 (\) read as 'down' with nothing pressed (stale state) started G whenever a mouse button was held.
+    func testPollNeverStartsAKeyItHasNeverSeenUp() {
+        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: true, modifiersDown: false, seenUp: false))
     }
 
     func testPollDoesNotStartKeysWhenSuspendedOrWithCommandControl() {
-        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: true, mouseHeldInApp: true, modifiersDown: false))
-        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: true, modifiersDown: true))
+        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: true, mouseHeldInApp: true, modifiersDown: false, seenUp: true))
+        XCTAssertFalse(KeyInputPolicy.pollMayStart(suspended: false, mouseHeldInApp: true, modifiersDown: true, seenUp: true))
     }
 
     // MARK: The computer-keyboard piano works in every mode (Round 49 reverted Round 48)

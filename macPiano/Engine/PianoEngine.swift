@@ -83,6 +83,7 @@ final class PianoEngine: ObservableObject {
     private var heldKeys: [UInt16: Int] = [:]
     private var downKeys = Set<UInt16>()
     private var polledDown = Set<UInt16>()
+    private var polledUp = Set<UInt16>()      // keys the poll has read as up since it last read them down (see KeyInputPolicy.pollMayStart)
     private var keyPollTimer: Timer?
     private let debugLog = UserDefaults.standard.bool(forKey: "debug")
     private var mouseNote: Int? = nil
@@ -778,23 +779,27 @@ final class PianoEngine: ObservableObject {
 
     // A release is only taken from polling for keys that polling has already seen as down, so if the
     // system ever refuses to report key state, polling does nothing and the event monitor still works.
+    // A start needs an up -> down edge read by the poll itself (polledUp), never just a 'down' reading.
     private func pollKeys() {
         if NSEvent.pressedMouseButtons == 0 { mouseDownInApp = false }
         let suspended = keysSuspended()
         let flags = CGEventSource.flagsState(.combinedSessionState)
         let modifiersDown = flags.contains(.maskCommand) || flags.contains(.maskControl)
-        let mayStart = KeyInputPolicy.pollMayStart(suspended: suspended, mouseHeldInApp: mouseDownInApp, modifiersDown: modifiersDown)
         for code in KeyMap.tracked + (isoKeysOn ? KeyMap.isoTracked : []) {
             if !isActiveKey(code) { continue }
             let down = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(code))
             if down {
+                let seenUp = polledUp.remove(code) != nil
                 if !downKeys.contains(code) {
-                    if !mayStart { continue }
+                    if !KeyInputPolicy.pollMayStart(suspended: suspended, mouseHeldInApp: mouseDownInApp, modifiersDown: modifiersDown, seenUp: seenUp) { continue }
                     log("poll keyDown " + String(code))
                     handleKeyDown(code)
                 }
                 polledDown.insert(code)
-            } else if downKeys.contains(code) && polledDown.contains(code) {
+            } else {
+                polledUp.insert(code)
+            }
+            if !down, downKeys.contains(code) && polledDown.contains(code) {
                 log("poll keyUp " + String(code))
                 handleKeyUp(code)
             }
