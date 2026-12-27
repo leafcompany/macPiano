@@ -21,12 +21,45 @@ enum KeyInputPolicy {
     // position (ScrollOctave), so these keys are swallowed silently.
     static func octaveShiftActive(touchMode: Bool) -> Bool { return !touchMode }
 
-    // seenUp: the poll has itself read this key as UP since it last read it down (a real press is an up -> down
-    // edge). A key the system reports as down from the very first poll (a stale state: a synthetic key-down
-    // posted without its key-up, a driver glitch) never had that edge, so it can never start a note on its own;
-    // the first real press and release clears the state. Round 72 (1.0.3): a stale 'down' for key 42 (\) started G
-    // whenever a mouse button was held in the app, and it only stopped when the key was pressed again.
-    static func pollMayStart(suspended: Bool, mouseHeldInApp: Bool, modifiersDown: Bool, seenUp: Bool) -> Bool {
-        return !suspended && mouseHeldInApp && !modifiersDown && seenUp
+    // realPress: see PolledPresses. A 'down' reading alone is never enough: macOS can report a key as down for hours
+    // after it was released (seen on key 42, \, while the keyboard itself reported it up).
+    static func pollMayStart(suspended: Bool, mouseHeldInApp: Bool, modifiersDown: Bool, realPress: Bool) -> Bool {
+        return !suspended && mouseHeldInApp && !modifiersDown && realPress
+    }
+}
+
+// Decides which 'down' readings of the key-state poll are real presses, during one mouse press inside macPiano.
+// What macOS does (logged in the app, 1.0.5): while macPiano is in the background every key reads 'up'. After it is
+// activated, a wrong 'down' that macOS still holds for a released key comes back up to 0.3 s later, in the middle of
+// the click that activated the window. That looks exactly like a key press, and is how \ started by itself.
+// So: the click that brings macPiano forward never counts (mousePressCounts), and in later clicks a key counts only
+// after it has read 'up' for settleTicks readings in a row since the mouse button went down.
+// (CGEventSource's key-down counter cannot help: it is refreshed only every 0.5 s.)
+struct PolledPresses {
+    static let settleTicks = 10        // 0.1 s at 100 Hz
+    static let ownedTicks = 50         // 0.5 s
+
+    // ownedTicks: how many readings in a row macPiano has owned the keyboard when the mouse button goes down.
+    static func mousePressCounts(ownedTicks: Int) -> Bool { return ownedTicks >= PolledPresses.ownedTicks }
+
+    private var upTicks: [UInt16: Int] = [:]
+    private var wasDown = Set<UInt16>()
+
+    // No mouse button held in macPiano, or macPiano does not own the keyboard: start over.
+    mutating func reset() {
+        if !upTicks.isEmpty { upTicks.removeAll() }
+        if !wasDown.isEmpty { wasDown.removeAll() }
+    }
+
+    // One reading of one key. True = a real press (reported once per press).
+    mutating func read(_ code: UInt16, down: Bool) -> Bool {
+        let settled = upTicks[code, default: 0] >= PolledPresses.settleTicks
+        if !down {
+            wasDown.remove(code)
+            if !settled { upTicks[code, default: 0] += 1 }
+            return false
+        }
+        if !settled { upTicks[code] = 0; return false }
+        return wasDown.insert(code).inserted
     }
 }
