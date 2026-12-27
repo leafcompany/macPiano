@@ -64,11 +64,14 @@ struct ChordBox: View {
     var body: some View {
         let chord = piano.chordName
         VStack(spacing: 2) {
-            Text(chord ?? "-")
-                .font(.system(size: 26, weight: .medium, design: .rounded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .frame(minWidth: 120, idealWidth: 170, maxWidth: 190)
+            // A long name is scaled down, which also makes the text lower. The hidden full-size line keeps the box, and so
+            // the window's minimum height, the same for every chord.
+            ZStack {
+                Text("-").hidden()
+                Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.45)   // 0.45: the longest name fits at the minimum window width
+            }
+            .font(.system(size: 26, weight: .medium, design: .rounded))
+            .frame(minWidth: 120, idealWidth: 170, maxWidth: 190)
             Text("Chord").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary)
         }
         .padding(.horizontal, 14)
