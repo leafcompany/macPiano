@@ -10,6 +10,9 @@ struct MacPianoApp: App {
     init() {
         // One window only: no tabs, so View > Show Tab Bar cannot create more windows.
         NSWindow.allowsAutomaticWindowTabbing = false
+        // Tooltips appear after 0.25 s instead of the system's longer wait. AppKit reads this value (milliseconds). It is only
+        // registered, so it lives in this app's memory: nothing is saved and other apps keep their own delay.
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 250])
         // Carry settings over from the old bundle ID (com.yosemite.macpiano), once.
         let d = UserDefaults.standard
         if d.object(forKey: "migratedFromOldBundleID") == nil {
