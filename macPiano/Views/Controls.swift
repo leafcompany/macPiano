@@ -68,7 +68,7 @@ struct ChordBox: View {
             // the window's minimum height, the same for every chord.
             ZStack {
                 Text("-").hidden()
-                Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.45)   // 0.45: the longest name fits at the minimum window width
+                Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.3)   // 0.3: the longest name fits at the minimum window width
             }
             .font(.system(size: 26, weight: .medium, design: .rounded))
             .frame(minWidth: 120, idealWidth: 170, maxWidth: 190)

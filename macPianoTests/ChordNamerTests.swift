@@ -21,8 +21,61 @@ final class ChordNamerTests: XCTestCase {
     }
 
     func testInversionIsShownAsSlashChord() {
-        // D F G B: G7 over D, not Dm6add11
+        // D F G B: G7 over D, not Dm6(11)
         XCTAssertEqual(ChordNamer.name(notes: [62, 65, 67, 71], major7Style: 1), "G7/D")
+    }
+
+    private func name(_ notes: [Int]) -> String? { return ChordNamer.name(notes: notes, major7Style: 0) }
+
+    // Liz: never "add", the added notes go in parentheses, together with the alterations.
+    func testAddedNotesAreInParentheses() {
+        XCTAssertEqual(name([60, 64, 67, 74]), "C(9)")
+        XCTAssertEqual(name([60, 64, 67, 70, 74]), "C9")                       // with the minor 7th
+        XCTAssertEqual(name([60, 63, 67, 74]), "Cm(9)")
+        XCTAssertEqual(name([60, 64, 65, 67]), "C(11)")
+        XCTAssertEqual(name([60, 61, 62, 63, 64, 65, 66, 67]), "C(9,11,♭9,♯9,♯11)")
+        XCTAssertEqual(name([60, 63, 66, 69, 74]), "C°7(9)")
+        XCTAssertEqual(name([60, 63, 66, 70, 77]), "Cø7(11)")
+    }
+
+    func testOrdinaryNamesAreUnchanged() {
+        let expected: [(String, [Int])] = [
+            ("C", [60, 64, 67]), ("Cm", [60, 63, 67]), ("C°", [60, 63, 66]), ("C+", [60, 64, 68]),
+            ("C6", [60, 64, 67, 69]), ("C6/9", [60, 64, 67, 69, 74]), ("Csus4", [60, 65, 67]), ("Csus2", [60, 62, 67]),
+            ("C7", [60, 64, 67, 70]), ("CΔ7", [60, 64, 67, 71]), ("Cm7", [60, 63, 67, 70]), ("CmΔ7", [60, 63, 67, 71]),
+            ("Cø7", [60, 63, 66, 70]), ("C°7", [60, 63, 66, 69]), ("C7sus4", [60, 65, 67, 70]),
+            ("CΔ9", [60, 64, 67, 71, 74]), ("Cm9", [60, 63, 67, 70, 74]), ("Cm11", [60, 63, 67, 70, 74, 77]),
+            ("C13", [60, 64, 67, 70, 74, 81]), ("C7♭9", [60, 64, 67, 70, 73]), ("C7♯9", [60, 64, 67, 70, 75]),
+            ("C7♭5", [60, 64, 66, 70]), ("C13(♭9,♯11)", [60, 64, 67, 70, 73, 78, 81]), ("C7alt", [60, 64, 70, 73, 75, 80]),
+            ("C/E", [64, 67, 72]), ("C/G", [55, 60, 64]), ("C7/B♭", [58, 60, 64, 67]), ("C7♭9/E", [52, 55, 58, 60, 61]),
+            ("A♭7♭9/C", [60, 63, 66, 68, 69]), ("G♭7alt/E", [52, 55, 58, 60, 61, 66, 69]),
+        ]
+        for (n, notes) in expected { XCTAssertEqual(name(notes), n) }
+    }
+
+    // 8 or more different notes: the lowest one is the root, whatever the others are.
+    func testVeryComplicatedChordsAreNamedFromTheLowestNote() {
+        for bits in 1..<4096 {
+            let pcs = (0..<12).filter { bits >> $0 & 1 == 1 }
+            if pcs.count < ChordNamer.complicated { continue }
+            for bass in pcs {
+                let n = ChordNamer.name(notes: [36 + bass] + pcs.map { 60 + $0 }, major7Style: 0) ?? ""
+                let root = NoteNames.pitchClass(bass, sharps: false)
+                XCTAssertTrue(n.hasPrefix(root), "\(pcs) over \(bass): \(n)")
+                XCTAssertFalse(n.contains("/") && !n.contains("6/9"), n)
+                XCTAssertFalse(n.contains("add"), n)
+            }
+        }
+    }
+
+    func testAllTwelveNotes() {
+        let rest = "Δ13(11,♭9,♯9,♯11,♭13,♯13)"
+        XCTAssertEqual(name(Array(60...71)), "C" + rest)
+        XCTAssertEqual(name(Array(63...74)), "E♭" + rest)
+        XCTAssertEqual(ChordNamer.name(notes: Array(63...74), major7Style: 0, sharps: true), "D♯" + rest)
+        XCTAssertEqual(name([42] + Array(60...71)), "G♭" + rest)                // the lowest pitch, any octave
+        XCTAssertEqual(name((0..<12).map { 33 + $0 * 7 }), "A" + rest)          // spread over seven octaves
+        XCTAssertEqual(ChordNamer.name(notes: Array(60...71), major7Style: 1), "Cmaj13(11,♭9,♯9,♯11,♭13,♯13)")
     }
 
     func testOctaveDoublingDoesNotChangeTheName() {

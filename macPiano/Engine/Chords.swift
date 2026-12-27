@@ -3,6 +3,9 @@ import Foundation
 // Names the chord formed by a set of MIDI notes, in jazz chord notation
 // (maj7 as a triangle or as "maj7", half-diminished as o-slash, diminished as a degree sign,
 // alterations with flat and sharp signs, slash chords for inversions).
+// Liz's rules (1.0.5): never "add": added notes go in one pair of parentheses together with the alterations, naturals first
+// (C(9), Cm(9), C(9,11,♭9)); a very complicated chord takes its lowest note as the root; all 12 notes are
+// CΔ13(11,♭9,♯9,♯11,♭13,♯13).
 enum ChordNamer {
     private static func glyph(_ v: UInt32) -> String {
         return String(Character(UnicodeScalar(v)!))
@@ -13,6 +16,10 @@ enum ChordNamer {
     private static let dimSign = glyph(0xB0)
     private static let halfDim = glyph(0xF8)
 
+    // "Very complicated": more different notes than a full 13th chord has (7). Such a chord is always named from its
+    // lowest note. Eight notes always include a 2nd, 3rd or 4th above the lowest one, so there is always a name.
+    static let complicated = 8
+
     // major7Style: 0 = triangle (CΔ7), 1 = letters (Cmaj7)
     static func name(notes: [Int], major7Style: Int, sharps: Bool = false) -> String? {
         let rootNames = NoteNames.pitchClasses(sharps: sharps)
@@ -20,28 +27,30 @@ enum ChordNamer {
         if pcs.count < 3 { return nil }
         guard let lowest = notes.min() else { return nil }
         let bass = ((lowest % 12) + 12) % 12
-        var bestText: String? = nil
-        var bestCost = 1000.0
-        for root in pcs {
+        if pcs.count >= complicated, let d = describe(Set(pcs.map { ($0 - bass + 12) % 12 }), major7Style) {
+            return rootNames[bass] + d.text
+        }
+        // Candidate roots from the lowest sounding note up, so equally good readings always go to the lower root.
+        var roots: [Int] = []
+        for n in notes.sorted() {
+            let pc = ((n % 12) + 12) % 12
+            if !roots.contains(pc) { roots.append(pc) }
+        }
+        var best: (text: String, cost: Double)? = nil
+        for root in roots {
             let intervals = Set(pcs.map { ($0 - root + 12) % 12 })
             guard let d = describe(intervals, major7Style) else { continue }
-            var cost = d.cost
-            var text = rootNames[root] + d.text
-            if root != bass {
-                cost += 1.5
-                text += "/" + rootNames[bass]
-            }
-            if cost < bestCost || (cost == bestCost && root == bass) {
-                bestCost = cost
-                bestText = text
+            // Between equally good slash chords the one without added notes wins (A♭7♭9/C, not E♭°7(11)/C).
+            let cost = d.cost + (root == bass ? 0 : 1.5 + (d.hasAdds ? 0.01 : 0))
+            if best == nil || cost < best!.cost {
+                best = (rootNames[root] + d.text + (root == bass ? "" : "/" + rootNames[bass]), cost)
             }
         }
-        if bestCost >= 6.0 { return nil }
-        return bestText
+        return best?.text
     }
 
     // Describes the chord as seen from one candidate root. Lower cost = simpler, more likely reading.
-    private static func describe(_ iv: Set<Int>, _ style: Int) -> (text: String, cost: Double)? {
+    private static func describe(_ iv: Set<Int>, _ style: Int) -> (text: String, cost: Double, hasAdds: Bool)? {
         var left = iv
         left.remove(0)
         func take(_ i: Int) -> Bool {
@@ -106,6 +115,7 @@ enum ChordNamer {
         let halfDimChord = min7 && minor3 && flat5
         let special = dim7 || halfDimChord
         var symbol = ""
+        var adds: [String] = []    // natural notes the symbol does not say: always in parentheses
         var alts: [String] = []
 
         if dim7 {
@@ -158,19 +168,20 @@ enum ChordNamer {
                     cost += 0.7
                 }
             } else if nat9 {
-                symbol += "add9"
+                adds.append("9")
                 cost += 0.7
             }
             if nat11 {
-                symbol += "add11"
+                adds.append("11")
                 cost += 0.9
             }
         }
 
         if special {
-            if nat9 { alts.append("9") }
-            if nat11 { alts.append("11") }
-            if nat13 { alts.append("13") }
+            if nat9 { adds.append("9") }
+            if nat11 { adds.append("11") }
+            if nat13 { adds.append("13") }
+            cost += Double(adds.count)
         }
         if !p5 && !flat5 && !sharp5 && !seventh && !special && nat11 { cost += 1.0 }
         if six && (sus4 || sus2) { cost += 2.5 }
@@ -188,8 +199,9 @@ enum ChordNamer {
         if flat9 { alts.append(flat + "9") }
         if sharp9 { alts.append(sharp + "9") }
         if flat5 && !special && !(minor3 && !seventh) { alts.append(flat + "5") }
-        if sharp11 { alts.append(sharp + "11") }
-        if flat13 { alts.append(flat + "13") }
+        if sharp11 || left.contains(6) { alts.append(sharp + "11") }
+        if flat13 || left.contains(8) { alts.append(flat + "13") }
+        if left.contains(10) { alts.append(sharp + "13") }     // a minor 7th next to the major 7th
         if sharp5 && seventh && !maj7 && !min7 { alts.append(sharp + "5") }
 
         let isDominant = min7 && major3
@@ -200,18 +212,19 @@ enum ChordNamer {
         if flat13 || sharp5 { altCount += 1 }
 
         var altText = ""
-        if isDominant && altCount >= 3 {
+        cost += isDominant && altCount >= 3 ? 1.5 : Double(alts.count - left.count)
+        if isDominant && altCount >= 3 && !nat9 && !nat11 && !nat13 {
             symbol = "7alt"
-            cost += 1.5
         } else {
-            cost += Double(alts.count)
-            if alts.count == 1 && (seventh || special) {
+            // A 13th chord on a major third does not imply the 11th: say so when the extra notes are listed anyway.
+            if major3 && nat13 && nat11 && !special && !alts.isEmpty { adds.append("11") }
+            if adds.isEmpty && alts.count == 1 && (seventh || special) {
                 altText = alts[0]
-            } else if alts.count >= 1 {
-                altText = "(" + alts.joined(separator: ",") + ")"
+            } else if !(adds + alts).isEmpty {
+                altText = "(" + (adds + alts).joined(separator: ",") + ")"
             }
         }
         cost += Double(left.count) * 3.0
-        return (symbol + altText, cost)
+        return (symbol + altText, cost, !adds.isEmpty)
     }
 }

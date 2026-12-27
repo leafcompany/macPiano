@@ -4,9 +4,9 @@ import SwiftUI
 
 // A long chord name is drawn smaller to fit; the box (and with it the window's minimum height) must not change.
 final class ChordBoxTests: XCTestCase {
-    static let long = [60, 61, 62, 63, 64, 65, 66, 67]     // C to G chromatic: Cadd9add11(b9,#9,#11)
+    static let long = [60, 61, 62, 63, 64, 65, 66, 67]     // C to G chromatic: C(9,11,♭9,♯9,♯11)
 
-    static let longest = [3, 13, 14, 4, 7, 8, 9, 10].map { $0 + 48 }   // the longest name there is: A♭maj9sus4(♭9,♯11,♭13)/E♭
+    static let longest = Array(61...72)                     // all 12 notes, the longest name there is: D♭Δ13(11,♭9,♯9,♯11,♭13,♯13)
 
     @MainActor private func heights(_ notes: [Int]) -> (box: CGFloat, window: CGFloat) {
         let piano = PianoEngine()
@@ -25,11 +25,5 @@ final class ChordBoxTests: XCTestCase {
             XCTAssertEqual(h.box, empty.box, accuracy: 0.01, "\(notes)")
             XCTAssertEqual(h.window, empty.window, accuracy: 0.01, "\(notes)")
         }
-    }
-
-    // All 12 notes: every note is an equally good root, so no name is better than another (and none is shown).
-    func testTwelveNotesHaveNoName() {
-        XCTAssertNotNil(ChordNamer.name(notes: ChordBoxTests.long, major7Style: 0))
-        XCTAssertNil(ChordNamer.name(notes: Array(60...71), major7Style: 0))
     }
 }
