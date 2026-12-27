@@ -196,9 +196,17 @@ final class PianoEngine: ObservableObject {
     }
 
     private func startEngine() {
+        let device = engine.outputNode.auAudioUnit.deviceID
+        let previousBuffer = AudioLatency.lower(device)
         if engine.isRunning { return }
         do {
-            try engine.start()
+            do {
+                try engine.start()
+            } catch {
+                guard let frames = previousBuffer else { throw error }
+                AudioLatency.setBufferFrames(device, frames)   // the small buffer was not accepted: back to the default
+                try engine.start()
+            }
         } catch {
             statusMessage = "Audio engine error: " + error.localizedDescription
         }
