@@ -115,6 +115,22 @@ final class KeyboardTypeTests: XCTestCase {
         XCTAssertEqual(k.name(of: a.id), "MacBook's built-in")
     }
 
+    // The maker number is different over USB (05AC) and Bluetooth (004C). Black and iMac-colored ones use the same IDs.
+    func testRecentAppleKeyboardsOverUSBAndBluetooth() {
+        let names = [0x0267: "Magic Keyboard", 0x026C: "Magic Keyboard with Numeric Keypad",
+                     0x029C: "Magic Keyboard (2021)", 0x029A: "Magic Keyboard with Touch ID", 0x029F: "Magic Keyboard with Touch ID and Numeric Keypad",
+                     0x0320: "Magic Keyboard (USB-C)", 0x0321: "Magic Keyboard with Touch ID (USB-C)",
+                     0x0322: "Magic Keyboard with Touch ID and Numeric Keypad (USB-C)"]
+        for vendor in [0x05AC, 0x004C] {
+            for (id, name) in names {
+                XCTAssertEqual(KeyboardList.defaultName(HIDKeyboardInfo(product: "Someone's keyboard", vendor: vendor, productID: id)), name)
+            }
+            for id in Array(0x022C...0x022E) + Array(0x0239...0x023B) + Array(0x0255...0x0257) {
+                XCTAssertEqual(KeyboardList.defaultName(HIDKeyboardInfo(product: "x", vendor: vendor, productID: id)), "Apple Wireless Keyboard")
+            }
+        }
+    }
+
     func testAppleModels() {
         for (ids, name) in [([0x021D, 0x021E, 0x021F], "Apple Keyboard"),
                             ([0x0220, 0x0221, 0x0222, 0x024F, 0x0250, 0x0251], "Apple Keyboard with Numeric Keypad"),
