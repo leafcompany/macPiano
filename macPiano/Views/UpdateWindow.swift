@@ -2,13 +2,15 @@ import SwiftUI
 import AppKit
 import Sparkle
 
-// Check for Updates... (manual only, no background checks). Sparkle reads the update feed, downloads, checks the signature,
-// installs and reopens macPiano; this file is its window. Nothing is downloaded before the click on Update.
+// Check for Updates... in the app menu, and the silent checks of Settings > General (UpdateFrequency). Sparkle reads the
+// update feed, downloads, checks the signature, installs and reopens macPiano; this file is its window. Nothing is
+// downloaded before the click on Update.
 @MainActor
 final class UpdateChecker: NSObject, ObservableObject {
     static let shared = UpdateChecker()
     @Published private(set) var isChecking = false
     @Published var includeBeta = BetaPreference.isOn() { didSet { BetaPreference.set(includeBeta) } }
+    @Published var frequency = UpdateFrequency.saved() { didSet { frequency.save() } }
 
     private let state = UpdateState()
     private var updater: SPUUpdater?
@@ -17,21 +19,54 @@ final class UpdateChecker: NSObject, ObservableObject {
     private var cancelDownload: (() -> Void)?
     private var installWhenFound = false                   // Update was clicked again after a failure
 
+    private var timer: Timer?
+    private var isSilent = false                           // a check that macPiano started by itself is running
+    private var checkAfterSilent = false                   // the menu item was clicked meanwhile
+    private var later: String?                             // build answered with Later: not shown by itself again until macPiano is reopened
+
     func check() {
         if let window, window.isVisible, !state.hasFailed { return show(window) }
         guard !isChecking else { return }
+        if isSilent {
+            isChecking = true
+            checkAfterSilent = true
+            return
+        }
         begin()
+    }
+
+    // Once per launch. The timer only runs while macPiano is open and doesn't wake the Mac.
+    func startAutomaticChecks() {
+        guard timer == nil, NSClassFromString("XCTestCase") == nil else { return }
+        let t = Timer(timeInterval: 3600, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkSilently(atLaunch: false) }
+        }
+        t.tolerance = 600
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+        // The piano window comes first.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.checkSilently(atLaunch: true) }
+    }
+
+    private func checkSilently(atLaunch: Bool) {
+        guard frequency != .never, window == nil, !isChecking, !isSilent, let u = try? startedUpdater(), !u.sessionInProgress,
+              frequency.isDue(last: u.lastUpdateCheckDate, atLaunch: atLaunch) else { return }
+        isSilent = true
+        u.checkForUpdatesInBackground()
+    }
+
+    private func startedUpdater() throws -> SPUUpdater {
+        if let updater { return updater }
+        let u = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: self)
+        try u.start()
+        updater = u
+        return u
     }
 
     private func begin() {
         isChecking = true
         do {
-            if updater == nil {
-                let u = SPUUpdater(hostBundle: .main, applicationBundle: .main, userDriver: self, delegate: self)
-                try u.start()
-                updater = u
-            }
-            updater?.checkForUpdates()
+            try startedUpdater().checkForUpdates()
         } catch {
             fail(error)
         }
@@ -61,6 +96,7 @@ final class UpdateChecker: NSObject, ObservableObject {
         window?.delegate = nil
         window?.close()
         window = nil
+        later = state.build
         choose?(.dismiss)
         cancel?()
     }
@@ -72,7 +108,8 @@ final class UpdateChecker: NSObject, ObservableObject {
         w.makeKeyAndOrderFront(nil)
     }
 
-    private func showWindow() {
+    // byItself: the piano keeps the keyboard, so somebody who is already playing isn't interrupted.
+    private func showWindow(byItself: Bool) {
         if let window { return show(window) }
         let w = NSWindow(contentViewController: NSHostingController(rootView: UpdateView(state: state, update: { [weak self] in self?.update() },
                                                                                        close: { [weak self] in self?.close() })))
@@ -82,7 +119,7 @@ final class UpdateChecker: NSObject, ObservableObject {
         w.delegate = self
         w.center()
         window = w
-        show(w)
+        if byItself { w.orderFront(nil) } else { show(w) }
     }
 
     private func alert(_ title: String, _ text: String, style: NSAlert.Style = .informational) {
@@ -133,6 +170,17 @@ extension UpdateChecker: SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> { UpdateRules.channels(includeBeta: includeBeta) }
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool { false }
     func allowedSystemProfileKeys(for updater: SPUUpdater) -> [String]? { [] }
+
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        guard isSilent else { return }
+        #if UPDATE_TEST
+        UpdateTest.log("silent check finished, code \((error as NSError?)?.code ?? 0)")
+        #endif
+        isSilent = false
+        guard checkAfterSilent else { return }
+        checkAfterSilent = false
+        DispatchQueue.main.async { self.begin() }
+    }
 }
 
 // What Sparkle wants to show, in our window.
@@ -145,19 +193,24 @@ extension UpdateChecker: SPUUserDriver {
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {}
 
     func showUpdateFound(with item: SUAppcastItem, state found: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
+        let byItself = !found.userInitiated && !checkAfterSilent
+        checkAfterSilent = false
         isChecking = false
+        if byItself && item.versionString == later { return reply(.dismiss) }
         if installWhenFound && window != nil {
             installWhenFound = false
             reply(.install)
             return
         }
+        state.build = item.versionString
         state.version = UpdateRules.display(item.displayVersionString)
         state.title = item.title ?? "macPiano " + state.version
         state.notes = ReleaseNotes.blocks(from: item.itemDescription ?? "")
         state.phase = .found
         choose = reply
-        showWindow()
+        showWindow(byItself: byItself)
         #if UPDATE_TEST
+        UpdateTest.log("by itself: \(byItself), update window has the keyboard: \(window?.isKeyWindow == true), front window: " + (NSApp.keyWindow?.title ?? "none"))
         UpdateTest.found(state) { [weak self] in self?.update() }
         #endif
     }
@@ -247,6 +300,7 @@ final class UpdateState: ObservableObject {
         }
     }
     var hasFailed: Bool { if case .failed = phase { return true } else { return false } }
+    var build = ""
     var version = ""
     var title = ""
     var notes: [ReleaseNotes.Block] = []
@@ -330,6 +384,8 @@ enum UpdateTest {
 
     static func launched() {
         log("launched " + AppVersion.currentDisplay + " at " + Bundle.main.bundlePath + ", setting " + (UserDefaults.standard.string(forKey: "updateTestSetting") ?? "missing"))
+        if UserDefaults.standard.bool(forKey: "updateTestSilent") { return }   // then only macPiano's own check runs
+        UpdateChecker.shared.frequency = .never
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { UpdateChecker.shared.check() }
     }
 

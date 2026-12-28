@@ -31,6 +31,7 @@ struct MacPianoApp: App {
                     #if UPDATE_TEST
                     UpdateTest.launched()
                     #endif
+                    updates.startAutomaticChecks()
                 }
         }
         .commands {

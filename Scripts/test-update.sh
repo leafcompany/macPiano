@@ -2,6 +2,7 @@
 # Tests the self-update for real: throwaway copies of macPiano with their own bundle ID, settings, key and local feed.
 # Never touches the normal macPiano, its settings, the Keychain or the internet feed. macPiano windows appear for a few seconds.
 #   Scripts/test-update.sh [scenario ...]     scenarios: good changed wrongkey betaoff final missingfeed diskimage
+#                                             silent silentoffline silentnever (the check that macPiano does by itself)
 # The copies run in /private/tmp: in Downloads macOS would ask for access to that folder and hold the update until somebody
 # answers. The results (logs, pictures of the window) go to ~/Downloads/macPiano update test.
 set -euo pipefail
@@ -84,7 +85,7 @@ feed() {        # dmg key
     --sign-tool "$TOOL" --url "http://127.0.0.1:$PORT/$1" >/dev/null
 }
 
-for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage}; do
+for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage silent silentoffline silentnever}; do
   echo "== $s"
   stop
   rm -f "$T/feed/appcast.xml" "$LOG" "$OUT/$s.log" "$OUT/$s.png"
@@ -103,6 +104,9 @@ for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage}; do
       defaults write $ID s.includeBetaReleases -bool false
       make_dmg 150 "" "$T/feed/final.dmg"; feed final.dmg key ;;
     missingfeed) rm "$T/feed/appcast.xml" ;;
+    silent) defaults write $ID updateTestSilent -bool true ;;
+    silentoffline) defaults write $ID updateTestSilent -bool true; rm "$T/feed/appcast.xml" ;;
+    silentnever) defaults write $ID updateTestSilent -bool true; defaults write $ID s.updateCheck -int 3 ;;
   esac
   make_copy "$T/old/macPiano.app" 100 beta1
   APP="$T/old/macPiano.app"
@@ -115,16 +119,17 @@ for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage}; do
   for _ in $(seq 1 60); do
     sleep 0.25
     if [ ! -f "$OUT/$s.png" ] && grep -q '^found' "$LOG" 2>/dev/null; then
-      sleep 1.5; for p in $(pids); do W=$("$T/window" "$p" | head -1); if [ -n "$W" ]; then screencapture -x -o -l "$W" "$OUT/$s.png"; fi; done
+      sleep 1.5; for p in $(pids); do W=$("$T/window" "$p" | head -1); if [ -n "$W" ]; then screencapture -x -o -l "$W" "$OUT/$s.png" || true; fi; done
     fi
     # Ends with a message: a refusal, or the new version saying that it is up to date.
-    if grep -q '^alert\|^error' "$LOG" 2>/dev/null; then break; fi
+    if grep -q '^alert\|^error\|^silent check finished' "$LOG" 2>/dev/null; then break; fi
   done
   sleep 1
   if [ -f "$LOG" ]; then cat "$LOG"; cp "$LOG" "$OUT/$s.log"; else echo "(no log: the app did not start)"; fi
   if grep -q '^error' "$LOG" 2>/dev/null; then
-    for p in $(pids); do W=$("$T/window" "$p" | head -1); if [ -n "$W" ]; then screencapture -x -o -l "$W" "$OUT/$s-message.png"; fi; done
+    for p in $(pids); do W=$("$T/window" "$p" | head -1); if [ -n "$W" ]; then screencapture -x -o -l "$W" "$OUT/$s-message.png" || true; fi; done
   fi
+  echo "quarantine mark on the app: $(xattr -lr "$T/old/macPiano.app" 2>/dev/null | grep -c com.apple.quarantine || true)"
   echo "-> build $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$T/old/macPiano.app/Contents/Info.plist") on disk, signature $(codesign --verify --deep --strict "$T/old/macPiano.app" 2>&1 && echo ok)"
   stop
   if [ "$s" = changed ]; then mv "$T/feed/original.dmg" "$T/feed/macPiano.dmg"; fi

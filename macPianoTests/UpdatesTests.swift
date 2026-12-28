@@ -97,4 +97,30 @@ final class UpdatesTests: XCTestCase {
         let task = try XCTUnwrap(SecTaskCreateFromSelf(nil))
         XCTAssertEqual(SecTaskCopyValueForEntitlement(task, "com.apple.security.cs.disable-library-validation" as CFString, nil) as? Bool, true)
     }
+
+    func testUpdateFrequency() throws {
+        let d = try XCTUnwrap(UserDefaults(suiteName: "macPianoTests.updateFrequency"))
+        defer { d.removePersistentDomain(forName: "macPianoTests.updateFrequency") }
+        d.removePersistentDomain(forName: "macPianoTests.updateFrequency")
+        XCTAssertEqual(UpdateFrequency.saved(defaults: d), .onOpen)
+        for f in UpdateFrequency.allCases { f.save(defaults: d); XCTAssertEqual(UpdateFrequency.saved(defaults: d), f) }
+        d.set(9, forKey: UpdateFrequency.key)
+        XCTAssertEqual(UpdateFrequency.saved(defaults: d), .onOpen)
+
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func due(_ f: UpdateFrequency, hoursAgo: Double?, atLaunch: Bool) -> Bool {
+            f.isDue(last: hoursAgo.map { now.addingTimeInterval(-$0 * 3600) }, now: now, atLaunch: atLaunch)
+        }
+        XCTAssertTrue(due(.onOpen, hoursAgo: 0, atLaunch: true))
+        XCTAssertFalse(due(.onOpen, hoursAgo: 1000, atLaunch: false))
+        for launch in [true, false] {
+            XCTAssertFalse(due(.never, hoursAgo: nil, atLaunch: launch))
+            XCTAssertTrue(due(.daily, hoursAgo: nil, atLaunch: launch))
+            XCTAssertFalse(due(.daily, hoursAgo: 23, atLaunch: launch))
+            XCTAssertTrue(due(.daily, hoursAgo: 24, atLaunch: launch))
+            XCTAssertFalse(due(.weekly, hoursAgo: 167, atLaunch: launch))
+            XCTAssertTrue(due(.weekly, hoursAgo: 168, atLaunch: launch))
+            XCTAssertTrue(due(.weekly, hoursAgo: -5, atLaunch: launch))
+        }
+    }
 }

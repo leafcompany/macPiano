@@ -110,6 +110,40 @@ enum BetaPreference {
     static func set(_ on: Bool, defaults: UserDefaults = .standard) { defaults.set(on, forKey: key) }
 }
 
+// Settings > General > Check for updates: how often macPiano looks for a new version by itself. Such a check is silent
+// unless there is one, and it never downloads or installs anything.
+enum UpdateFrequency: Int, CaseIterable {
+    case onOpen = 0, daily, weekly, never
+    static let key = "s.updateCheck"
+
+    var title: String {
+        switch self {
+        case .onOpen: return "When macPiano opens"
+        case .daily: return "Every day"
+        case .weekly: return "Every week"
+        case .never: return "Never"
+        }
+    }
+
+    static func saved(defaults: UserDefaults = .standard) -> UpdateFrequency {
+        (defaults.object(forKey: key) as? Int).flatMap(UpdateFrequency.init) ?? .onOpen
+    }
+    func save(defaults: UserDefaults = .standard) { defaults.set(rawValue, forKey: UpdateFrequency.key) }
+
+    // last = the last check of any kind (Sparkle saves it), nil = never. A date in the future (wrong clock) counts as due.
+    func isDue(last: Date?, now: Date = Date(), atLaunch: Bool) -> Bool {
+        let days: Double
+        switch self {
+        case .onOpen: return atLaunch
+        case .never: return false
+        case .daily: days = 1
+        case .weekly: days = 7
+        }
+        guard let last, last <= now else { return true }
+        return now.timeIntervalSince(last) >= days * 86400
+    }
+}
+
 // MARK: - Sparkle: which updates, and what an error means in plain words
 
 enum UpdateRules {

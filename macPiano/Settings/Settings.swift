@@ -93,6 +93,7 @@ struct SettingsView: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject private var flags = ExperimentalFlags.shared
     @ObservedObject private var keyboards = KeyboardTypes.shared
+    @ObservedObject private var updates = UpdateChecker.shared
     @Environment(\.openWindow) private var openWindow
     @State private var showExperimental = ExperimentalFlags.shared.unlocked
     @State private var settingsWindow: NSWindow?
@@ -105,6 +106,7 @@ struct SettingsView: View {
 
     var body: some View {
         TabView {
+            generalTab.tabItem { Label("General", systemImage: "gearshape") }
             audioTab.tabItem { Label("Audio & MIDI", systemImage: "speaker.wave.2") }
             keyboardTab.tabItem { Label("Keyboard", systemImage: "keyboard") }
             tuningTab.tabItem { Label("Tuning", systemImage: "tuningfork") }
@@ -123,6 +125,17 @@ struct SettingsView: View {
             if let w = note.object as? NSWindow, w === settingsWindow { showExperimental = flags.unlocked }
         }
         .onAppear { piano.refreshOutputDevices() }
+    }
+
+    private var generalTab: some View {
+        Form {
+            Section("Updates") {
+                Picker("Check for updates", selection: $updates.frequency) {
+                    ForEach(UpdateFrequency.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 
     private var audioTab: some View {
