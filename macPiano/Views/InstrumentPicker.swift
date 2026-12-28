@@ -124,10 +124,10 @@ struct InstrumentPicker: View {
 
     var body: some View {
         Button { open.toggle() } label: {
-            HStack {
-                Text(currentTitle).lineLimit(1)
-            }
-            .frame(width: 250)
+            Text(currentTitle)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(width: ChordBox.width - 24)   // the button adds 24 pt around its label: same width as the chord box
         }
         .accessibilityLabel("Choose instrument")
         .accessibilityValue(currentTitle)

@@ -58,6 +58,7 @@ struct VolumeBox: View {
 
 // Shows the chord being played, like the display in Logic Pro.
 struct ChordBox: View {
+    static let width: CGFloat = 230   // the instrument picker above it has the same width
     @ObservedObject var piano: PianoEngine
     @ObservedObject var notes: NoteState
 
@@ -71,11 +72,11 @@ struct ChordBox: View {
                 Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.3)   // 0.3: the longest name fits at the minimum window width
             }
             .font(.system(size: 26, weight: .medium, design: .rounded))
-            .frame(minWidth: 120, idealWidth: 170, maxWidth: 190)
             Text("Chord").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .frame(width: ChordBox.width)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.1)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Chord")

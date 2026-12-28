@@ -62,24 +62,42 @@ struct ContentView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var flags = ExperimentalFlags.shared
 
+    // Three groups: tonality, soundfont, instrument. 12 pt inside a group, 24 pt between groups (the owner's mockup).
     private var header: some View {
-        HStack(spacing: 10) {
-            LogoView().offset(y: 0.5) // same render offset as the row, so the logo and the buttons share one vertical center
-            Spacer()
-            ScalePicker(piano: piano).offset(y: 0.5)
-            KeyStepper(piano: piano).offset(y: 0.5)
-            Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
-                Text("Apple GM (built in)").tag(PianoEngine.builtInID)
-                ForEach(piano.recentEntries) { entry in
-                    Text(entry.name).tag(entry.id)
+        HStack(spacing: 0) {
+            LogoView()
+            Spacer(minLength: 24)
+            HStack(spacing: 24) {
+                HStack(spacing: 12) {
+                    ScalePicker(piano: piano)
+                    KeyStepper(piano: piano)
                 }
+                HStack(spacing: 12) {
+                    Text("Soundfont").fixedSize().accessibilityHidden(true)
+                    soundfontMenu
+                    Button("Load...") { piano.chooseSoundFont() }.fixedSize()
+                }
+                InstrumentPicker(piano: piano)
             }
-            .frame(width: 270)
-            .offset(y: 0.5)
-            Button("Load...") { piano.chooseSoundFont() }.offset(y: 0.5)
-            InstrumentPicker(piano: piano).offset(y: 0.5) // header items render 0.5 pt (1 device pixel at 2x) lower than their layout position; render-only
         }
+        .offset(y: 0.5) // the whole row renders 0.5 pt (1 device pixel at 2x) lower than its layout position; render-only
         .frame(height: 26) // keeps the row (and the window minimum height) at 26 pt although the logo is now 24 pt
+    }
+
+    // Always the same width: long file names end with "...", short ones leave space.
+    @ViewBuilder private var soundfontMenu: some View {
+        let menu = Picker("Soundfont", selection: Binding(get: { piano.currentFontID }, set: { piano.openRecent($0) })) {
+            Text("Apple GM (built in)").tag(PianoEngine.builtInID)
+            ForEach(piano.recentEntries) { entry in
+                Text(entry.name).tag(entry.id)
+            }
+        }
+        .labelsHidden()
+        if #available(macOS 26.0, *) {
+            menu.buttonSizing(.flexible).frame(width: 160)
+        } else {
+            menu.frame(width: 160)
+        }
     }
 
     private var octaveBox: some View {
