@@ -12,6 +12,7 @@
 		05B1143FDE2487CC31C69AD9 /* ScrollOctaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */; };
 		09E6DE28DDF696F859FB259C /* Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42D5C22875108311E7ADAE16 /* Keys.swift */; };
 		0C17B1D43A410093AF270CB3 /* TouchSupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */; };
+		0D6A4BD87CE4D2EC4E557093 /* AboutWindow.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E5551551B25618C17D7D9BB0 /* AboutWindow.xcassets */; };
 		13EC7FE9134E1D0DC38C04C5 /* LogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61814E5E9FCAD3947AF67CE /* LogoView.swift */; };
 		17093805960E84CED0E7E928 /* KeyboardRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */; };
 		1DF03E935CC94F46E860A538 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E70FDC19C2FB24E83917F20D /* Sparkle */; };
@@ -62,9 +63,11 @@
 		C90B3B4C9A00495A39A0CF36 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73ADF273077E575048D43AE3 /* Assets.xcassets */; };
 		CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E97542B1FC1691949819548 /* KeyInputPolicy.swift */; };
 		CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23731426B8D7865DA66219BC /* Controls.swift */; };
+		CDE7BE2E4F06CBB0E38ABDC9 /* AboutKofi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C5A6FAA030E2E5AEEEA7B19 /* AboutKofi.swift */; };
 		D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */; };
 		D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */; };
 		DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */; };
+		DF0C9CCBCE95619989C11F63 /* AboutLeaf.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */; };
 		F1AD082C190C8FFE09817387 /* KeyboardRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */; };
 		F5745AC1CE045508F86E6BB3 /* MacPianoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9324B85A40A9442A52AB97 /* MacPianoApp.swift */; };
 		F5DCC7D3A860653B30DA9116 /* Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 483061DB34863A833EBAD2FD /* Icon.icon */; };
@@ -87,6 +90,7 @@
 		0C687D490AFB79DC541CEA1D /* TouchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupport.swift; sourceTree = "<group>"; };
 		11DA9CB89EA2EA666AD190A1 /* AboutContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutContent.swift; sourceTree = "<group>"; };
 		1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollOctaveTests.swift; sourceTree = "<group>"; };
+		1C5A6FAA030E2E5AEEEA7B19 /* AboutKofi.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutKofi.swift; sourceTree = "<group>"; };
 		1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISOKeysTests.swift; sourceTree = "<group>"; };
 		1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordBoxTests.swift; sourceTree = "<group>"; };
 		214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolCatalog.swift; sourceTree = "<group>"; };
@@ -137,9 +141,11 @@
 		DBEEB335F253D6855E944F45 /* BankReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReader.swift; sourceTree = "<group>"; };
 		E2A4E032EFC4102EAFF1B2A5 /* KeyboardSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetupView.swift; sourceTree = "<group>"; };
 		E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBridge.swift; sourceTree = "<group>"; };
+		E5551551B25618C17D7D9BB0 /* AboutWindow.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AboutWindow.xcassets; sourceTree = "<group>"; };
 		E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemoryTests.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutLeaf.swift; sourceTree = "<group>"; };
 		EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowView.swift; sourceTree = "<group>"; };
 		F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardRangeTests.swift; sourceTree = "<group>"; };
 		F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalTests.swift; sourceTree = "<group>"; };
@@ -196,6 +202,9 @@
 			isa = PBXGroup;
 			children = (
 				11DA9CB89EA2EA666AD190A1 /* AboutContent.swift */,
+				1C5A6FAA030E2E5AEEEA7B19 /* AboutKofi.swift */,
+				EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */,
+				E5551551B25618C17D7D9BB0 /* AboutWindow.xcassets */,
 				EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */,
 			);
 			path = AboutWindow;
@@ -402,6 +411,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0D6A4BD87CE4D2EC4E557093 /* AboutWindow.xcassets in Resources */,
 				C90B3B4C9A00495A39A0CF36 /* Assets.xcassets in Resources */,
 				F5DCC7D3A860653B30DA9116 /* Icon.icon in Resources */,
 				2293337F0E8A436675D75009 /* Sparkle-LICENSE.txt in Resources */,
@@ -440,6 +450,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				9D58326A257B365507061A79 /* AboutContent.swift in Sources */,
+				CDE7BE2E4F06CBB0E38ABDC9 /* AboutKofi.swift in Sources */,
+				DF0C9CCBCE95619989C11F63 /* AboutLeaf.swift in Sources */,
 				2204411983FEBB3B4018407C /* AboutView.swift in Sources */,
 				9C3DB20EEB5869D5620E5B71 /* AboutWindowView.swift in Sources */,
 				1F724E4815663E596C8703CC /* AudioLatency.swift in Sources */,

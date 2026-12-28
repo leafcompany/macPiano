@@ -1,4 +1,4 @@
-// Edit this in AboutWindow, not here. Version 1.0.0, checksum 33cfae2fb6bda350474cb3493fb70f1f436041dcd8ab1b9012766ee1e05af668
+// Edit this in AboutWindow, not here. Version 1.1.0, pictures none, checksum bdab0611368d8ac4d3e1482bc1dc593dd69c6811fca4a73a3048bb37eaeb1e4c
 import SwiftUI
 import AppKit
 
@@ -38,6 +38,16 @@ public struct AboutPicture {
     }
 
     func image(dark isDark: Bool) -> NSImage? { isDark ? dark ?? light : light }
+
+    /// Pictures from AboutWindow.xcassets, for the ready-made banners and badges.
+    static func shared(_ light: String, dark: String? = nil) -> AboutPicture {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        return AboutPicture(light: bundle.image(forResource: light), dark: dark.flatMap { bundle.image(forResource: $0) })
+    }
 }
 
 public struct AboutBanner {

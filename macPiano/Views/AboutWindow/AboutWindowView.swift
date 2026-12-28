@@ -1,4 +1,4 @@
-// Edit this in AboutWindow, not here. Version 1.0.0, checksum 82b1eaa2eb5f97b3752663ab61e92e2727ab828ea5d0d9df4f61254168e51a1c
+// Edit this in AboutWindow, not here. Version 1.1.0, pictures none, checksum 82b1eaa2eb5f97b3752663ab61e92e2727ab828ea5d0d9df4f61254168e51a1c
 import SwiftUI
 import AppKit
 
