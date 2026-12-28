@@ -107,7 +107,6 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             generalTab.tabItem { Label("General", systemImage: "gearshape") }
-            audioTab.tabItem { Label("Audio & MIDI", systemImage: "speaker.wave.2") }
             keyboardTab.tabItem { Label("Keyboard", systemImage: "keyboard") }
             tuningTab.tabItem { Label("Tuning", systemImage: "tuningfork") }
             appearanceTab.tabItem { Label("Appearance", systemImage: "paintbrush") }
@@ -134,12 +133,6 @@ struct SettingsView: View {
                     ForEach(UpdateFrequency.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
-        }
-        .formStyle(.grouped)
-    }
-
-    private var audioTab: some View {
-        Form {
             Section("Output") {
                 Picker("Output device", selection: $settings.outputDeviceUID) {
                     Text("System default").tag("")
