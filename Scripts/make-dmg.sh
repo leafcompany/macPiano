@@ -48,6 +48,9 @@ trap cleanup EXIT
 ditto --noextattr --norsrc "$APP" "$WORK/macPiano.app"
 xattr -cr "$WORK/macPiano.app"
 codesign --verify --deep --strict "$WORK/macPiano.app"
+# Without it macOS refuses to load Sparkle.framework (no Apple team) and the app crashes at launch.
+codesign -d --entitlements - --xml "$WORK/macPiano.app" 2>/dev/null | grep -q disable-library-validation \
+  || { echo "The app has no disable-library-validation entitlement: it would crash at launch." >&2; exit 1; }
 echo "Signature OK"
 
 # A volume called macPiano must not already be mounted (it would mount as 'macPiano 1').
