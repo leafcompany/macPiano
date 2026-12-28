@@ -89,6 +89,7 @@ struct AboutView: View {
         .fixedSize()
         .background(Color(nsColor: .windowBackgroundColor))
         .background(AboutWindowSetup())
+        .toolbar(removing: .title) // no 'About macPiano' text in the title bar; the window keeps its title
         // First time About is opened: the Experimental tab appears in Settings (no visible change here).
         .onAppear { ExperimentalFlags.shared.unlock() }
     }
