@@ -1,20 +1,9 @@
 import XCTest
 @testable import macPiano
 
-// 1.0.4: experimental 'Extra keys for JIS keyboards': like ISO without the ` key. Same physical keys (30, 42),
+// The extra keys of JIS keyboards: like ISO without the ` key. Same physical keys (30, 42),
 // printed [ and ] on a JIS keyboard.
 final class JISKeysTests: XCTestCase {
-    private func freshDefaults() -> UserDefaults { UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)! }
-
-    func testFlagDefaultsOffAndTexts() {
-        let f = ExperimentalFlags(defaults: freshDefaults())
-        XCTAssertFalse(f.isOn(.jisKeys))
-        XCTAssertEqual(f.extraKeys, .none)
-        XCTAssertEqual(ExperimentalFlag.jisKeys.key, "x.jisKeys")
-        XCTAssertEqual(ExperimentalFlag.jisKeys.title, "Extra keys for JIS keyboards")
-        XCTAssertEqual(ExperimentalFlag.jisKeys.category, .keyboard)
-    }
-
     func testChromaticMappingByPhysicalKey() {
         XCTAssertEqual(KeyMap.offset(for: 30, scale: nil, extra: .jis), 18)   // [ on JIS = F#
         XCTAssertEqual(KeyMap.offset(for: 42, scale: nil, extra: .jis), 19)   // ] on JIS = G
@@ -64,35 +53,13 @@ final class JISKeysTests: XCTestCase {
         for i in 0...10 { XCTAssertEqual(KeyMap.scaleLabel(step: i), KeyMap.scaleLabels[i]) }
     }
 
-    // A keyboard is ISO or JIS: turning one on turns the other off.
-    func testTogglesAreExclusive() {
-        let d = freshDefaults()
-        let f = ExperimentalFlags(defaults: d)
-        f.set(.isoKeys, true)
-        XCTAssertEqual(f.extraKeys, .iso)
-        f.set(.jisKeys, true)
-        XCTAssertEqual(f.extraKeys, .jis)
-        XCTAssertFalse(f.isOn(.isoKeys))
-        XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.isoKeys))         // saved too
-        f.set(.isoKeys, true)
-        XCTAssertEqual(f.extraKeys, .iso)
-        XCTAssertFalse(f.isOn(.jisKeys))
-        f.set(.isoKeys, false)                                                // turning one off leaves the other off
-        XCTAssertEqual(f.extraKeys, .none)
-        d.set(true, forKey: "x.isoKeys")                                      // both saved by hand: JIS wins
-        d.set(true, forKey: "x.jisKeys")
-        XCTAssertEqual(ExperimentalFlags(defaults: d).extraKeys, .jis)
-    }
-
     @MainActor func testEngine() {
         let piano = PianoEngine()
-        let flags = ExperimentalFlags.shared
-        let savedFlags = (flags.isOn(.isoKeys), flags.isOn(.jisKeys))
+        let keyboards = KeyboardTypes(defaults: UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)!, number: 92)
+        piano.keyboards = keyboards
         let saved = (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode, piano.settings.transpose)
         let savedOctave = piano.octaveShift
         defer {
-            flags.set(.jisKeys, savedFlags.1)
-            flags.set(.isoKeys, savedFlags.0)
             (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode, piano.settings.transpose) = saved
             piano.octaveShift = savedOctave
             piano.panic()
@@ -109,15 +76,14 @@ final class JISKeysTests: XCTestCase {
             XCTAssertEqual(piano.activeNotes, [])                             // no stuck notes
             return Set(notes)
         }
-        flags.set(.isoKeys, false)
-        flags.set(.jisKeys, false)
+        keyboards.choice = KeyboardType.ansi.rawValue
         XCTAssertEqual(played(), [])
-        flags.set(.jisKeys, true)
+        keyboards.choice = KeyboardType.jis.rawValue
         XCTAssertEqual(played(), [78, 79])                                    // F#4 G4, nothing from key 50
         piano.settings.scaleID = "major-ionian"
         XCTAssertEqual(played(), [79])
         piano.settings.scaleID = ""
-        flags.set(.isoKeys, true)
+        keyboards.choice = KeyboardType.iso.rawValue
         XCTAssertEqual(played(), [59, 78, 79])                                // ISO as before
     }
 }

@@ -59,6 +59,7 @@ struct OctaveLabel: View {
 
 struct ContentView: View {
     @ObservedObject var piano: PianoEngine
+    @Environment(\.openWindow) private var openWindow
     @ObservedObject private var flags = ExperimentalFlags.shared
 
     private var header: some View {
@@ -154,6 +155,11 @@ struct ContentView: View {
         // (above) keeps the block at its natural height and centers it when the window is taller; the minimum height follows
         // the content, so a status banner or the MIDI footer raise it automatically.
         .frame(minWidth: 1200)
+        // A keyboard macOS does not know: ask which one it is.
+        .onReceive(KeyboardTypes.shared.$pending.compactMap { $0 }.receive(on: DispatchQueue.main)) { _ in
+            KeyboardSetup.shared.begin(fromSettings: false)
+            openWindow(id: KeyboardSetup.windowID)
+        }
         .toolbar(removing: .title) // hides the 'macPiano' title text (traffic lights stay, title bar height unchanged)
     }
 }

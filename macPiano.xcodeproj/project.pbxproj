@@ -31,6 +31,7 @@
 		54321477ADAAB2830F41F9BD /* UpdateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF5978F98CCC87909870328 /* UpdateWindow.swift */; };
 		55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */; };
 		56EE63A2E17C84E63FA2D235 /* JISKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */; };
+		5DF0636DCF9AA91E46BAE0D4 /* KeyboardSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A4E032EFC4102EAFF1B2A5 /* KeyboardSetupView.swift */; };
 		67471D1B8608F1ED4798D016 /* PianoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7A828413F3A746DCFED973C /* PianoEngine.swift */; };
 		699246F021DF48D47CEC9160 /* ChordBoxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */; };
 		6B0383472BDB5FFD5C7A03BA /* UpdatesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */; };
@@ -38,6 +39,7 @@
 		7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF0832B9BAEF0980660D032 /* ScalePicker.swift */; };
 		7C5FD051ADBDAFE05965FF8E /* TransposeLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCFC97C990E8813B4F9A47 /* TransposeLabelTests.swift */; };
 		841FC00B112E8947EA250D41 /* ModeSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */; };
+		842F4129C9CFA115C22C5116 /* KeyboardTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270803388F4413E01244D603 /* KeyboardTypeTests.swift */; };
 		8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */; };
 		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
 		95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */; };
@@ -46,6 +48,7 @@
 		BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */; };
 		C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964321DD10EC2165657C219E /* InstrumentPicker.swift */; };
 		C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C687D490AFB79DC541CEA1D /* TouchSupport.swift */; };
+		C4EEC4D3F7593F91651B17AD /* KeyboardType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */; };
 		C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692D67E4B8A7E08D9049B962 /* ScalesTests.swift */; };
 		C90B3B4C9A00495A39A0CF36 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 73ADF273077E575048D43AE3 /* Assets.xcassets */; };
 		CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E97542B1FC1691949819548 /* KeyInputPolicy.swift */; };
@@ -79,12 +82,14 @@
 		214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolCatalog.swift; sourceTree = "<group>"; };
 		23731426B8D7865DA66219BC /* Controls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Controls.swift; sourceTree = "<group>"; };
 		25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatencyTests.swift; sourceTree = "<group>"; };
+		270803388F4413E01244D603 /* KeyboardTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardTypeTests.swift; sourceTree = "<group>"; };
 		28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordNamerTests.swift; sourceTree = "<group>"; };
 		2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scales.swift; sourceTree = "<group>"; };
 		2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReaderTests.swift; sourceTree = "<group>"; };
 		2C65F47CD186B404E7CAE171 /* macPianoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = macPianoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3A07079EE3BB1DC2FCB0D299 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		3A9C5CD34F69279372B01790 /* KeyStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyStepper.swift; sourceTree = "<group>"; };
+		3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardType.swift; sourceTree = "<group>"; };
 		3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitchTests.swift; sourceTree = "<group>"; };
 		42D5C22875108311E7ADAE16 /* Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keys.swift; sourceTree = "<group>"; };
 		44C6BEFC86EA17D467B84AB5 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
@@ -115,6 +120,7 @@
 		D676D703BD461EB10C771257 /* macPiano.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = macPiano.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8421BDD8830424CB2193C1C /* TouchSupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupportTests.swift; sourceTree = "<group>"; };
 		DBEEB335F253D6855E944F45 /* BankReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReader.swift; sourceTree = "<group>"; };
+		E2A4E032EFC4102EAFF1B2A5 /* KeyboardSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSetupView.swift; sourceTree = "<group>"; };
 		E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchBridge.swift; sourceTree = "<group>"; };
 		E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemoryTests.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
@@ -141,6 +147,7 @@
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
 				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
 				C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */,
+				3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */,
 				8E97542B1FC1691949819548 /* KeyInputPolicy.swift */,
 				BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */,
 				B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */,
@@ -162,6 +169,7 @@
 				0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */,
 				23731426B8D7865DA66219BC /* Controls.swift */,
 				964321DD10EC2165657C219E /* InstrumentPicker.swift */,
+				E2A4E032EFC4102EAFF1B2A5 /* KeyboardSetupView.swift */,
 				42D5C22875108311E7ADAE16 /* Keys.swift */,
 				3A9C5CD34F69279372B01790 /* KeyStepper.swift */,
 				A61814E5E9FCAD3947AF67CE /* LogoView.swift */,
@@ -241,6 +249,7 @@
 				1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */,
 				BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */,
 				F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */,
+				270803388F4413E01244D603 /* KeyboardTypeTests.swift */,
 				9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */,
 				3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */,
 				B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */,
@@ -393,6 +402,8 @@
 				D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */,
 				4604B74D11D28E376F8C6749 /* KeyStepper.swift in Sources */,
 				F1AD082C190C8FFE09817387 /* KeyboardRange.swift in Sources */,
+				5DF0636DCF9AA91E46BAE0D4 /* KeyboardSetupView.swift in Sources */,
+				C4EEC4D3F7593F91651B17AD /* KeyboardType.swift in Sources */,
 				09E6DE28DDF696F859FB259C /* Keys.swift in Sources */,
 				13EC7FE9134E1D0DC38C04C5 /* LogoView.swift in Sources */,
 				F5745AC1CE045508F86E6BB3 /* MacPianoApp.swift in Sources */,
@@ -427,6 +438,7 @@
 				56EE63A2E17C84E63FA2D235 /* JISKeysTests.swift in Sources */,
 				01AB31B69AB73DB11B8C5ADB /* KeyInputPolicyTests.swift in Sources */,
 				17093805960E84CED0E7E928 /* KeyboardRangeTests.swift in Sources */,
+				842F4129C9CFA115C22C5116 /* KeyboardTypeTests.swift in Sources */,
 				388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */,
 				2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */,
 				C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */,

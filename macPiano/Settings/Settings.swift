@@ -92,6 +92,8 @@ struct SettingsView: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var settings: AppSettings
     @ObservedObject private var flags = ExperimentalFlags.shared
+    @ObservedObject private var keyboards = KeyboardTypes.shared
+    @Environment(\.openWindow) private var openWindow
     @State private var showExperimental = ExperimentalFlags.shared.unlocked
     @State private var settingsWindow: NSWindow?
 
@@ -159,6 +161,19 @@ struct SettingsView: View {
 
     private var keyboardTab: some View {
         Form {
+            Section("Computer keyboard") {
+                Picker("Keyboard type", selection: $keyboards.choice) {
+                    Text("Automatic").tag(0)
+                    ForEach(KeyboardType.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
+                Button("Identify Keyboard…") {
+                    KeyboardSetup.shared.begin(fromSettings: true)
+                    openWindow(id: KeyboardSetup.windowID)
+                }
+                Text("ISO and JIS keyboards have extra keys that play more notes.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
             Section("Velocity") {
                 Slider(value: Binding(get: { Double(settings.defaultVelocity) }, set: { settings.defaultVelocity = Int($0.rounded()) }), in: 1...127) {
                     Text("Default velocity: " + String(settings.defaultVelocity))

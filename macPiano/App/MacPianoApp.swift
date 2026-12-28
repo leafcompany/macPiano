@@ -48,6 +48,14 @@ struct MacPianoApp: App {
             AboutView()
         }
         .windowResizability(.contentSize)
+        Window("Identify Your Keyboard", id: KeyboardSetup.windowID) {
+            KeyboardSetupView(setup: .shared)
+        }
+        .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        .defaultPosition(.center)
+        .commandsRemoved()
         Settings {
             SettingsView(piano: piano, settings: piano.settings)
         }

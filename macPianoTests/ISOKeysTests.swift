@@ -1,14 +1,8 @@
 import XCTest
 @testable import macPiano
 
-// 1.0.2: experimental 'Extra keys for ISO keyboards': ` = B below, ] = F# above the ' key's F, \ = G above that.
+// The extra keys of ISO keyboards: ` = B below, ] = F# above the ' key's F, \ = G above that.
 final class ISOKeysTests: XCTestCase {
-    func testFlagDefaultsOff() {
-        let d = UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)!
-        XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.isoKeys))
-        XCTAssertEqual(ExperimentalFlag.isoKeys.title, "Extra keys for ISO keyboards")
-    }
-
     func testChromaticMapping() {
         XCTAssertEqual(KeyMap.offset(for: ExtraKeys.grave, scale: nil), nil)                       // off: unmapped
         XCTAssertEqual(KeyMap.offset(for: ExtraKeys.grave, scale: nil, extra: .iso), -1)         // B below the C
@@ -59,13 +53,11 @@ final class ISOKeysTests: XCTestCase {
 
     @MainActor func testEngine() {
         let piano = PianoEngine()
-        let flags = ExperimentalFlags.shared
-        let savedFlags = (flags.isOn(.isoKeys), flags.isOn(.jisKeys))
+        let keyboards = KeyboardTypes(defaults: UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)!, number: 92)
+        piano.keyboards = keyboards
         let saved = (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode, piano.settings.transpose)
         let savedOctave = piano.octaveShift
         defer {
-            flags.set(.isoKeys, savedFlags.0)
-            flags.set(.jisKeys, savedFlags.1)
             (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode, piano.settings.transpose) = saved
             piano.octaveShift = savedOctave
             piano.panic()
@@ -77,13 +69,12 @@ final class ISOKeysTests: XCTestCase {
         piano.octaveShift = 0                                          // base 60
         let keys = ExtraKeys.iso.codes
 
-        flags.set(.isoKeys, false)
-        flags.set(.jisKeys, false)
+        keyboards.choice = KeyboardType.ansi.rawValue
         for c in keys { piano.handleKeyDown(c) }
-        XCTAssertEqual(piano.activeNotes, [])                          // flag off: nothing plays
+        XCTAssertEqual(piano.activeNotes, [])                          // ANSI: nothing plays
         for c in keys { piano.handleKeyUp(c) }
 
-        flags.set(.isoKeys, true)
+        keyboards.choice = KeyboardType.iso.rawValue
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [59, 78, 79])                // B2, F#4, G4 at the default octave
         for c in keys { piano.handleKeyUp(c) }
@@ -120,7 +111,7 @@ final class ISOKeysTests: XCTestCase {
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [59, 79])
         for c in keys { piano.handleKeyUp(c) }
-        flags.set(.isoKeys, false)
+        keyboards.choice = KeyboardType.ansi.rawValue
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [])
         for c in keys { piano.handleKeyUp(c) }

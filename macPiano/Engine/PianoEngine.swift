@@ -711,8 +711,9 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    // Experimental flags: the extra note keys of ISO or JIS keyboards.
-    var extraKeys: ExtraKeys { return ExperimentalFlags.shared.extraKeys }
+    // The extra note keys of ISO or JIS keyboards.
+    var keyboards = KeyboardTypes.shared
+    var extraKeys: ExtraKeys { return keyboards.extraKeys }
 
     private func isActiveKey(_ code: UInt16) -> Bool {
         return KeyInputPolicy.isActiveKey(code, sustainKey: settings.sustainKey, extra: extraKeys)
@@ -743,6 +744,7 @@ final class PianoEngine: ObservableObject {
             guard let self = self else { return event }
             if self.keysSuspended() { return event }
             let code = event.keyCode
+            if let number = event.cgEvent?.getIntegerValueField(.keyboardEventKeyboardType) { self.keyboards.keyPressed(on: Int(number)) }
             if !self.isActiveKey(code) {
                 return self.swallowsUnmapped(event) ? nil : event
             }

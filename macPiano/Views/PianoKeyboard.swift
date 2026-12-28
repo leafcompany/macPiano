@@ -4,7 +4,7 @@ struct PianoKeyboard: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var notes: NoteState
     @ObservedObject var scroll: TouchScrollState
-    @ObservedObject private var flags = ExperimentalFlags.shared
+    @ObservedObject private var keyboards = KeyboardTypes.shared
 
     private func blackOffset(_ n: Int, whites: [Int], whiteW: CGFloat, blackW: CGFloat) -> CGFloat {
         let before = whites.filter { $0 < n }.count
@@ -12,7 +12,7 @@ struct PianoKeyboard: View {
     }
 
     private func letter(for n: Int, base: Int, scale: Scale?) -> String? {
-        let extra = flags.extraKeys
+        let extra = keyboards.extraKeys
         guard let scale = scale else { return KeyMap.label(forOffset: n - base, extra: extra) }
         guard let i = scale.letterStep(for: n, base: base, extra: extra) else { return nil }
         return KeyMap.scaleLabel(step: i, extra: extra)
@@ -102,7 +102,7 @@ struct PianoKeyboard: View {
                         .transition(.identity)
                 }
                 ForEach(l.blacks, id: \.self) { n in
-                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.label(forOffset: n - base, extra: flags.extraKeys) : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.label(forOffset: n - base, extra: keyboards.extraKeys) : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.blackW, height: size.height * 0.62)
                         .offset(x: l.originX + blackOffset(n, whites: l.whites, whiteW: l.whiteW, blackW: l.blackW))
                         .transition(.identity)

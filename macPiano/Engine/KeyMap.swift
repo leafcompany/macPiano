@@ -1,15 +1,17 @@
 import Foundation
 
-// MARK: - Extra note keys of ISO and JIS keyboards (experimental flags isoKeys / jisKeys, off by default)
+// MARK: - Extra note keys of ISO and JIS keyboards (which one is in use: KeyboardTypes)
 
 // Keys are physical key codes, so the same two positions work on both; only the printed characters differ:
 //   50 kVK_ANSI_Grave         ISO `  (left of Z)       JIS: no such key
 //   30 kVK_ANSI_RightBracket  ISO ]  (right of P, +2)  JIS [
 //   42 kVK_ANSI_Backslash     ISO \  (next to Return)  JIS ]
+// isoSwapped: on an ISO keyboard that macOS does not know as ISO, the key left of Z can report code 10 instead of 50.
 enum ExtraKeys {
-    case none, iso, jis
+    case none, iso, isoSwapped, jis
 
     static let grave: UInt16 = 50
+    static let section: UInt16 = 10          // kVK_ISO_Section
     static let rightBracket: UInt16 = 30
     static let backslash: UInt16 = 42
 
@@ -18,19 +20,20 @@ enum ExtraKeys {
         switch self {
         case .none: return [:]
         case .iso: return [ExtraKeys.grave: -1, ExtraKeys.rightBracket: 18, ExtraKeys.backslash: 19]
+        case .isoSwapped: return [ExtraKeys.section: -1, ExtraKeys.rightBracket: 18, ExtraKeys.backslash: 19]
         case .jis: return [ExtraKeys.rightBracket: 18, ExtraKeys.backslash: 19]
         }
     }
     // With a scale on: the scale step each key plays (50 = the degree below step 0, 42 = step 11, the degree right
     // after '). Key 30 is silent: scale mode has white keys only.
     var scaleSteps: [UInt16: Int] {
-        return [ExtraKeys.grave: -1, ExtraKeys.backslash: 11].filter { notes[$0.key] != nil }
+        return [ExtraKeys.grave: -1, ExtraKeys.section: -1, ExtraKeys.backslash: 11].filter { notes[$0.key] != nil }
     }
     // Semitone offset -> the character printed on the key. JIS also prints : on the key that is ' elsewhere.
     var labels: [Int: String] {
         switch self {
         case .none: return [:]
-        case .iso: return [-1: "`", 18: "]", 19: "\\"]
+        case .iso, .isoSwapped: return [-1: "`", 18: "]", 19: "\\"]
         case .jis: return [17: ":", 18: "[", 19: "]"]
         }
     }
