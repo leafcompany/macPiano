@@ -6,4 +6,4 @@ MARKETING_VERSION = 1.1.0
 MACPIANO_PRERELEASE = beta2
 CURRENT_PROJECT_VERSION = 1
 // Public half of the key that signs updates (Sparkle). The private half stays in the Keychain of Liz's Mac, never here.
-MACPIANO_UPDATE_PUBLIC_KEY =
+MACPIANO_UPDATE_PUBLIC_KEY = DD4PpmZJjNvlFotWMFwqpkUkFWr3Ie3py4Qz2aWTDxc=
