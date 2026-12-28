@@ -96,14 +96,37 @@ final class KeyboardTypeTests: XCTestCase {
 
     func testNames() {
         let d = freshDefaults()
+        let k = make(d, number: 2) { [self] in [a, b] }
+        XCTAssertEqual(k.name(of: b.id), "USB Keyboard")
+        k.rename(b.id, to: "  Mine ")
+        XCTAssertEqual(make(d, number: 2) { [self] in [a, b] }.name(of: b.id), "Mine")
+        k.rename(b.id, to: " ")                              // empty: the default again
+        XCTAssertEqual(k.name(of: b.id), "USB Keyboard")
+        XCTAssertTrue(k.canRename(b.id))
+    }
+
+    func testBuiltInKeyboardKeepsItsName() {
+        let d = freshDefaults()
+        d.set([a.id: "Old name"], forKey: KeyboardTypes.namesKey)
         let k = make(d, number: 2)
+        XCTAssertFalse(k.canRename(a.id))
         XCTAssertEqual(k.name(of: a.id), "MacBook's built-in")
-        k.rename(a.id, to: "  Mine ")
-        XCTAssertEqual(make(d, number: 2).name(of: a.id), "Mine")
-        k.rename(a.id, to: " ")                              // empty: the default again
+        k.rename(a.id, to: "Mine")
         XCTAssertEqual(k.name(of: a.id), "MacBook's built-in")
-        k.rename(a.id, to: "MacBook's built-in")
-        XCTAssertEqual(k.customName(of: a.id), "")
+    }
+
+    func testAppleModels() {
+        for (ids, name) in [([0x021D, 0x021E, 0x021F], "Apple Keyboard"),
+                            ([0x0220, 0x0221, 0x0222, 0x024F, 0x0250, 0x0251], "Apple Keyboard with Numeric Keypad"),
+                            ([0x0208, 0x020A, 0x022C, 0x0239, 0x0257], "Apple Wireless Keyboard"),
+                            ([0x0205, 0x0206, 0x020B, 0x020C, 0x020D], "Apple Keyboard (USB)")] {
+            for id in ids { XCTAssertEqual(KeyboardList.appleModel(id), name) }
+        }
+        XCTAssertNil(KeyboardList.appleModel(0x0207))
+        // A keyboard with a USB hub inside: only the keyboard is listed.
+        let hub = HIDKeyboardInfo(product: "Hub in Apple Pro Keyboard", vendor: 0x5AC, productID: 0x1003, usb: true, isKeyboard: false, location: 5)
+        let keyboard = HIDKeyboardInfo(product: "Apple Extended USB Keyboard", vendor: 0x5AC, productID: 0x020B, usb: true, location: 6)
+        XCTAssertEqual(KeyboardList.keyboards([hub, keyboard]).map(\.name), ["Apple Keyboard (USB)"])
     }
 
     func testDefaultNames() {

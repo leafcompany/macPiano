@@ -140,10 +140,12 @@ final class KeyboardTypes: ObservableObject {
     }
 
     func defaultName(of id: String) -> String { return connected.first { $0.id == id }?.name ?? "Keyboard" }
-    func customName(of id: String) -> String { return names[id] ?? "" }
-    func name(of id: String) -> String { return names[id] ?? defaultName(of: id) }
+    // The built-in keyboard always keeps its name.
+    func canRename(_ id: String) -> Bool { return id != KeyboardList.builtInID }
+    func name(of id: String) -> String { return (canRename(id) ? names[id] : nil) ?? defaultName(of: id) }
     // Empty (or the default name) = back to the default name.
     func rename(_ id: String, to text: String) {
+        guard canRename(id) else { return }
         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         names[id] = name.isEmpty || name == defaultName(of: id) ? nil : name
         defaults.set(names, forKey: KeyboardTypes.namesKey)

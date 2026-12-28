@@ -24,6 +24,7 @@ struct HIDKeyboardInfo: Equatable {
 }
 
 enum KeyboardList {
+    static let builtInID = "built-in"
     static let builtInName = "MacBook's built-in"
     private static let apple = [0x05AC, 0x004C]      // Apple over USB, over Bluetooth
     private static let yubico = 0x1050               // security keys that type codes, not keyboards
@@ -39,8 +40,11 @@ enum KeyboardList {
         case 0x0320: return "Magic Keyboard (USB-C)"
         case 0x0321: return "Magic Keyboard with Touch ID (USB-C)"
         case 0x0322: return "Magic Keyboard with Touch ID and Numeric Keypad (USB-C)"
-        case 0x021D...0x0222, 0x024F...0x0251: return "Apple Keyboard"
-        case 0x022C...0x022E, 0x0239...0x023B, 0x0255...0x0257: return "Apple Wireless Keyboard"
+        case 0x021D...0x021F: return "Apple Keyboard"                                        // aluminum, compact
+        case 0x0220...0x0222, 0x024F...0x0251: return "Apple Keyboard with Numeric Keypad"   // aluminum
+        // Apple Pro Keyboard (2000) and white Apple Keyboard (2003): which number is which is not confirmed.
+        case 0x0205, 0x0206, 0x020B...0x020D: return "Apple Keyboard (USB)"
+        case 0x0208...0x020A, 0x022C...0x022E, 0x0239...0x023B, 0x0255...0x0257: return "Apple Wireless Keyboard"
         default: return nil
         }
     }
@@ -89,7 +93,7 @@ enum KeyboardList {
         }
         return groups.map { group in
             let d = group[0]
-            var id = "built-in"
+            var id = builtInID
             if !d.builtIn {
                 id = String(format: "%04x:%04x", d.vendor, d.productID)
                 if !d.serial.isEmpty { id += ":" + d.serial }

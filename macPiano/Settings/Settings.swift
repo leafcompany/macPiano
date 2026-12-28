@@ -417,6 +417,7 @@ private struct KeyboardNameButton: View {
         } label: { Image(systemName: "pencil") }
         .accessibilityLabel("Edit keyboard name")
         .help("Edit Name")
+        .disabled(!keyboards.canRename(id))
         .popover(isPresented: Binding(get: { editing != nil }, set: { if !$0 { save() } }), arrowEdge: .bottom) { editor }
     }
     private var editor: some View {
