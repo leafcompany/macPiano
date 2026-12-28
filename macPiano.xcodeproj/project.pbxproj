@@ -50,7 +50,10 @@
 		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
 		95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */; };
 		97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */; };
+		9C3DB20EEB5869D5620E5B71 /* AboutWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */; };
+		9D58326A257B365507061A79 /* AboutContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11DA9CB89EA2EA666AD190A1 /* AboutContent.swift */; };
 		A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */; };
+		B9EC2BB89022C7E5BEEBC2AB /* AboutWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */; };
 		BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */; };
 		C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964321DD10EC2165657C219E /* InstrumentPicker.swift */; };
 		C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C687D490AFB79DC541CEA1D /* TouchSupport.swift */; };
@@ -82,6 +85,7 @@
 		08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoKeyboard.swift; sourceTree = "<group>"; };
 		0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		0C687D490AFB79DC541CEA1D /* TouchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchSupport.swift; sourceTree = "<group>"; };
+		11DA9CB89EA2EA666AD190A1 /* AboutContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutContent.swift; sourceTree = "<group>"; };
 		1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollOctaveTests.swift; sourceTree = "<group>"; };
 		1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ISOKeysTests.swift; sourceTree = "<group>"; };
 		1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordBoxTests.swift; sourceTree = "<group>"; };
@@ -119,6 +123,7 @@
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
 		9F80134F908573070C037ED4 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		A61814E5E9FCAD3947AF67CE /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
+		A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowTests.swift; sourceTree = "<group>"; };
 		B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedKeyboards.swift; sourceTree = "<group>"; };
 		B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalStateTests.swift; sourceTree = "<group>"; };
 		B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitch.swift; sourceTree = "<group>"; };
@@ -135,6 +140,7 @@
 		E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemoryTests.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowView.swift; sourceTree = "<group>"; };
 		F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardRangeTests.swift; sourceTree = "<group>"; };
 		F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalTests.swift; sourceTree = "<group>"; };
 		F9E1C13C0011748240A10801 /* ReleaseNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesTests.swift; sourceTree = "<group>"; };
@@ -186,6 +192,15 @@
 			path = Engine;
 			sourceTree = "<group>";
 		};
+		25E07F440058B6E3C6DC24B5 /* AboutWindow */ = {
+			isa = PBXGroup;
+			children = (
+				11DA9CB89EA2EA666AD190A1 /* AboutContent.swift */,
+				EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */,
+			);
+			path = AboutWindow;
+			sourceTree = "<group>";
+		};
 		3C6CE013A851C7A3AFFAD974 /* Views */ = {
 			isa = PBXGroup;
 			children = (
@@ -203,6 +218,7 @@
 				6AF0832B9BAEF0980660D032 /* ScalePicker.swift */,
 				E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */,
 				6EF5978F98CCC87909870328 /* UpdateWindow.swift */,
+				25E07F440058B6E3C6DC24B5 /* AboutWindow */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -266,6 +282,7 @@
 		A7A04332C59554B3D3D09331 /* macPianoTests */ = {
 			isa = PBXGroup;
 			children = (
+				A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */,
 				25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */,
 				2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */,
 				1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */,
@@ -422,7 +439,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9D58326A257B365507061A79 /* AboutContent.swift in Sources */,
 				2204411983FEBB3B4018407C /* AboutView.swift in Sources */,
+				9C3DB20EEB5869D5620E5B71 /* AboutWindowView.swift in Sources */,
 				1F724E4815663E596C8703CC /* AudioLatency.swift in Sources */,
 				0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */,
 				38F369E599F3247575E67212 /* ChordMemory.swift in Sources */,
@@ -464,6 +483,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B9EC2BB89022C7E5BEEBC2AB /* AboutWindowTests.swift in Sources */,
 				D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */,
 				8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */,
 				699246F021DF48D47CEC9160 /* ChordBoxTests.swift in Sources */,
@@ -586,7 +606,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = macPiano;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Leaf Company. All rights reserved.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Leaf Company. GPL-3.0 License.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -609,7 +629,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = macPiano;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Leaf Company. All rights reserved.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Leaf Company. GPL-3.0 License.";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
