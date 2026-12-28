@@ -100,52 +100,6 @@ struct AppVersion: Comparable, Equatable {
     static var isBeta: Bool { current.isPrerelease }
 }
 
-// MARK: - GitHub releases
-
-struct GitHubRelease: Decodable, Equatable {
-    struct Asset: Decodable, Equatable {
-        let name: String
-        let browserDownloadUrl: URL
-    }
-    let tagName: String
-    let name: String?
-    let body: String?
-    let draft: Bool
-    let prerelease: Bool
-    let htmlUrl: URL
-    let assets: [Asset]
-
-    var version: AppVersion? { AppVersion.parse(tagName) }
-
-    // The .dmg if there is one, else the .zip, else the release page in the browser.
-    var downloadURL: URL {
-        for ext in [".dmg", ".zip"] {
-            if let a = assets.first(where: { $0.name.lowercased().hasSuffix(ext) }) { return a.browserDownloadUrl }
-        }
-        return htmlUrl
-    }
-    var title: String {
-        let n = (name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? tagName : n
-    }
-}
-
-enum UpdateError: LocalizedError, Equatable {
-    case offline
-    case rateLimited
-    case http(Int)
-    case unreadable
-
-    var errorDescription: String? {
-        switch self {
-        case .offline: return "macPiano could not reach GitHub. Check your internet connection and try again."
-        case .rateLimited: return "GitHub is limiting requests from this network right now. Try again in a little while."
-        case .http(let code): return "GitHub answered with an error (HTTP " + String(code) + "). Try again later."
-        case .unreadable: return "GitHub's answer could not be read. Try again later."
-        }
-    }
-}
-
 // The 'Include Beta Releases' menu choice. Until the user picks, it follows the running build: ON for a pre-release
 // (RC1), OFF for a final release. After that the saved choice sticks.
 enum BetaPreference {
@@ -156,76 +110,46 @@ enum BetaPreference {
     static func set(_ on: Bool, defaults: UserDefaults = .standard) { defaults.set(on, forKey: key) }
 }
 
-enum UpdateLogic {
-    static let releasesURL = URL(string: "https://api.github.com/repos/leafcompany/macPiano/releases?per_page=30")!
+// MARK: - Sparkle: which updates, and what an error means in plain words
 
-    // Turns an HTTP answer into releases (no network here, so tests can feed fixtures).
-    static func releases(status: Int, rateLimitRemaining: String?, data: Data) throws -> [GitHubRelease] {
-        if status == 429 || (status == 403 && rateLimitRemaining == "0") { throw UpdateError.rateLimited }
-        guard (200..<300).contains(status) else { throw UpdateError.http(status) }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        do { return try decoder.decode([GitHubRelease].self, from: data) } catch { throw UpdateError.unreadable }
-    }
+enum UpdateRules {
+    // Sparkle channels: betas are published in the channel "beta", final releases without a channel (everybody gets those).
+    static func channels(includeBeta: Bool) -> Set<String> { includeBeta ? ["beta"] : [] }
 
-    // The newest release that is newer than `current`, or nil if the app is up to date.
-    // includeBeta ON considers pre-releases and finals; OFF considers finals only (a running pre-release is then only
-    // offered a newer final, e.g. 1.0.0 > 1.0.0-rc1). Drafts and unparsable tags are skipped.
-    static func newest(in releases: [GitHubRelease], than current: AppVersion, includeBeta: Bool) -> GitHubRelease? {
-        var best: (GitHubRelease, AppVersion)?
-        for r in releases where !r.draft {
-            guard let v = r.version else { continue }
-            if !includeBeta && (r.prerelease || v.isPrerelease) { continue }
-            if best == nil || v > best!.1 { best = (r, v) }
+    // "1.1.0-beta2" (the feed's short version) -> "1.1.0 Beta 2"
+    static func display(_ shortVersion: String) -> String { AppVersion.parse(shortVersion)?.display ?? shortVersion }
+
+    enum Failure: Equatable { case notInApplications, offline, signature, download, install, other }
+
+    // Sparkle's error codes (SUErrors.h). Checked by number, so the wording lives here and can be tested.
+    static func failure(code: Int, underlying: String?) -> Failure {
+        switch code {
+        case 1003, 1005: return .notInApplications             // runs from the disk image, or macOS moved it to a hidden place
+        case 3001, 3002, 4009: return .signature
+        case 2000, 2001: return underlying == NSURLErrorDomain ? .offline : .download
+        case 1000, 1002, 1004: return .offline
+        case 3000, 4000...4012: return .install
+        default: return .other
         }
-        guard let (release, version) = best, version > current else { return nil }
-        return release
     }
 
-    static func fetch(url: URL = releasesURL, session: URLSession = .shared) async throws -> [GitHubRelease] {
-        var request = URLRequest(url: url, timeoutInterval: 15)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("macPiano", forHTTPHeaderField: "User-Agent")
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        let data: Data
-        let response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch { throw UpdateError.offline }
-        let http = response as? HTTPURLResponse
-        return try releases(status: http?.statusCode ?? 200,
-                            rateLimitRemaining: http?.value(forHTTPHeaderField: "x-ratelimit-remaining"), data: data)
-    }
-}
-
-// MARK: - Release notes (Markdown body -> simple blocks; inline Markdown is rendered with AttributedString)
-
-enum ReleaseNotes {
-    enum Block: Equatable {
-        case heading(String)
-        case bullet(String)
-        case paragraph(String)
+    // Sparkle's installer wraps the real reason (a wrong signature) in "installation failed", so the errors inside count too.
+    static func failure(_ error: NSError) -> Failure {
+        var chain: [NSError] = []
+        var next: NSError? = error
+        while let e = next, chain.count < 8 { chain.append(e); next = e.userInfo[NSUnderlyingErrorKey] as? NSError }
+        if chain.contains(where: { $0.domain == "SUSparkleErrorDomain" && failure(code: $0.code, underlying: nil) == .signature }) { return .signature }
+        return failure(code: error.code, underlying: chain.count > 1 ? chain[1].domain : nil)
     }
 
-    static func blocks(from body: String) -> [Block] {
-        var out: [Block] = []
-        // GitHub notes may hold HTML (a picture, a section to expand): the tags are left out, the text inside stays.
-        let text = body.replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "</?[A-Za-z][^>]*>", with: "", options: .regularExpression)
-        for raw in text.split(separator: "\n", omittingEmptySubsequences: true) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.isEmpty { continue }
-            if line.hasPrefix("#") {
-                out.append(.heading(line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)))
-            } else if let first = line.first, "-*+".contains(first), line.dropFirst().first == " " {
-                out.append(.bullet(String(line.dropFirst(2)).trimmingCharacters(in: .whitespaces)))
-            } else {
-                out.append(.paragraph(line))
-            }
+    static func message(_ failure: Failure) -> String {
+        switch failure {
+        case .notInApplications: return "Move macPiano to the Applications folder, open it from there and try again."
+        case .offline: return "macPiano couldn't get the update information. Check your internet connection and try again."
+        case .signature: return "This download isn't a genuine macPiano update, so it wasn't installed."
+        case .download: return "The update couldn't be downloaded. Try again later."
+        case .install: return "The update couldn't be installed. Your current version still works."
+        case .other: return "Something went wrong. Your current version still works."
         }
-        return out
-    }
-
-    static func attributed(_ markdown: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
     }
 }

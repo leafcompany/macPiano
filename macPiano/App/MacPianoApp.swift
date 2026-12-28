@@ -26,7 +26,12 @@ struct MacPianoApp: App {
     var body: some Scene {
         Window("macPiano", id: "main") {
             ContentView(piano: piano)
-                .onAppear { NSApp.activate(ignoringOtherApps: true) }
+                .onAppear {
+                    NSApp.activate(ignoringOtherApps: true)
+                    #if UPDATE_TEST
+                    UpdateTest.launched()
+                    #endif
+                }
         }
         .commands {
             CommandGroup(replacing: .newItem) {}
