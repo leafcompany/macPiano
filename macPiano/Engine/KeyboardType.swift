@@ -182,7 +182,7 @@ final class KeyboardTypes: ObservableObject {
         if sender == 0 { return nil }
         if senders[sender] == nil {                  // looked up once per connected keyboard
             let device = deviceOfSender(sender)
-            senders[sender] = connected.first { $0.device == device }?.id ?? ""
+            senders[sender] = device.flatMap { d in connected.first { $0.devices.contains(d) }?.id } ?? ""
         }
         return senders[sender].flatMap { $0.isEmpty ? nil : $0 }
     }

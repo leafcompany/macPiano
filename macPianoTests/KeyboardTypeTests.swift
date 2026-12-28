@@ -9,8 +9,8 @@ final class KeyboardTypeTests: XCTestCase {
     private func make(_ d: UserDefaults, number: Int, _ list: @escaping () -> [ConnectedKeyboard] = { [KeyboardTypeTests.a] }) -> KeyboardTypes {
         KeyboardTypes(defaults: d, number: number, list: list, deviceOfSender: { $0 > 100 ? $0 - 100 : nil }, detect: { KeyboardType(rawValue: $0) })
     }
-    private static let a = ConnectedKeyboard(id: "built-in", name: "MacBook's built-in", device: 1)
-    private static let b = ConnectedKeyboard(id: "046d:c31c", name: "USB Keyboard", device: 2)
+    private static let a = ConnectedKeyboard(id: "built-in", name: "MacBook's built-in", devices: [1])
+    private static let b = ConnectedKeyboard(id: "046d:c31c", name: "USB Keyboard", devices: [2])
     private let a = KeyboardTypeTests.a, b = KeyboardTypeTests.b
 
     func testMacOSTypes() {
@@ -87,7 +87,7 @@ final class KeyboardTypeTests: XCTestCase {
         k.refresh()
         XCTAssertEqual(k.activeID, a.id)
         XCTAssertEqual(k.extraKeys, .iso)
-        list = [a, ConnectedKeyboard(id: b.id, name: b.name, device: 9)]     // same keyboard, new device number
+        list = [a, ConnectedKeyboard(id: b.id, name: b.name, devices: [9])]     // same keyboard, new device number
         k.refresh()
         k.keyPressed(sender: 109, number: 1)
         XCTAssertEqual(k.name(of: k.activeID), "Desk")
@@ -123,6 +123,26 @@ final class KeyboardTypeTests: XCTestCase {
         XCTAssertEqual(twins.map(\.name), ["K", "K 2"])
         XCTAssertEqual(twins.map(\.id), ["0001:0002", "0001:0002#2"])
         XCTAssertEqual(KeyboardList.keyboards([info("K", 1, 2, serial: "S1"), info("K", 1, 2, serial: "S2")]).map(\.id), ["0001:0002:S1", "0001:0002:S2"])
+    }
+
+    // Liz's mechanical keyboard: two HID devices on one port, no serial number.
+    func testOneKeyboardWithSeveralDevices() {
+        func info(_ device: UInt64, location: Int, serial: String = "") -> HIDKeyboardInfo {
+            HIDKeyboardInfo(product: "USB DEVICE", vendor: 0x0C45, productID: 0x5004, serial: serial, usb: true, location: location, device: device)
+        }
+        let one = KeyboardList.keyboards([info(8, location: 1114112), info(7, location: 1114112)])
+        XCTAssertEqual(one, [ConnectedKeyboard(id: "0c45:5004", name: "USB Keyboard", devices: [7, 8])])
+        let k = make(freshDefaults(), number: 2) { [self] in [a] + one }
+        k.keyPressed(sender: 108, number: 1)                 // either device is the same keyboard
+        XCTAssertEqual(k.activeID, "0c45:5004")
+        k.keyPressed(sender: 101, number: 2)
+        k.keyPressed(sender: 107, number: 1)
+        XCTAssertEqual(k.activeID, "0c45:5004")
+        let two = KeyboardList.keyboards([info(1, location: 10), info(2, location: 10), info(3, location: 20), info(4, location: 20)])
+        XCTAssertEqual(two.map(\.name), ["USB Keyboard", "USB Keyboard 2"])
+        XCTAssertEqual(KeyboardList.keyboards([info(1, location: 0, serial: "S"), info(2, location: 0, serial: "S")]).count, 1)
+        XCTAssertEqual(KeyboardList.keyboards([info(1, location: 0), info(2, location: 0)]).count, 2)
+        XCTAssertEqual(KeyboardList.keyboards([info(1, location: 99), info(2, location: 99)]).map(\.id), ["0c45:5004"])     // another port: same settings
     }
 
     func testThisMacHasAKeyboard() {
