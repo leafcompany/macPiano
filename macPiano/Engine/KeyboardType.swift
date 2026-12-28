@@ -104,27 +104,27 @@ final class KeyboardTypes: ObservableObject {
         updatePending()
     }
 
-    // The answer of the window. An unknown keyboard is remembered; for a known one this sets the picker
-    // (back to Automatic when macOS says the same).
+    // Done in the window: a choice made by the user sticks, so the picker shows that type (never Automatic, even when
+    // macOS says the same). An unknown keyboard is also remembered for when the picker goes back to Automatic.
     func identify(_ type: KeyboardType, number n: Int, isoKey: UInt16? = nil) {
         if type == .iso, let key = isoKey {
             isoKeys[String(n)] = key == ExtraKeys.section ? Int(key) : nil
             defaults.set(isoKeys, forKey: KeyboardTypes.isoKeyKey)
         }
-        if let known = detect(n) {
-            choice = known == type ? 0 : type.rawValue
-        } else {
-            answers[String(n)] = type.rawValue
-            defaults.set(answers, forKey: KeyboardTypes.answersKey)
-            choice = 0
-        }
+        saveAnswer(type, number: n)
+        choice = type.rawValue
+    }
+    private func saveAnswer(_ type: KeyboardType, number n: Int) {
+        guard detect(n) == nil else { return }
+        answers[String(n)] = type.rawValue
+        defaults.set(answers, forKey: KeyboardTypes.answersKey)
         updatePending()
     }
 
     // Not Now, Esc or the close button: an unknown keyboard counts as ANSI and is not asked about again.
     // Nothing changes for a keyboard that already has a type.
     func dismiss(number n: Int) {
-        if detect(n) == nil, answers[String(n)] == nil, choice == 0 { identify(.ansi, number: n) }
+        if detect(n) == nil, answers[String(n)] == nil, choice == 0 { saveAnswer(.ansi, number: n) }
     }
 
     private func updatePending() {

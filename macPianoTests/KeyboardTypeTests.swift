@@ -46,6 +46,8 @@ final class KeyboardTypeTests: XCTestCase {
         k.identify(.jis, number: 77)
         XCTAssertNil(k.pending)
         XCTAssertEqual(k.extraKeys, .jis)
+        XCTAssertEqual(k.choice, KeyboardType.jis.rawValue)  // the picker shows it
+        k.choice = 0                                         // back to Automatic: the answer is still known
         let again = make(d, number: 77)                      // relaunch
         XCTAssertNil(again.pending)
         XCTAssertEqual(again.extraKeys, .jis)
@@ -74,8 +76,8 @@ final class KeyboardTypeTests: XCTestCase {
         let k = make(freshDefaults(), number: 2)
         k.identify(.jis, number: 2)
         XCTAssertEqual(k.choice, KeyboardType.jis.rawValue)
-        k.identify(.iso, number: 2)                          // same as macOS says: back to Automatic
-        XCTAssertEqual(k.choice, 0)
+        k.identify(.iso, number: 2)                          // same as macOS says: still the user's choice
+        XCTAssertEqual(k.choice, KeyboardType.iso.rawValue)
     }
 
     func testSwappedISOKey() {
