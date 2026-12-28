@@ -47,7 +47,7 @@ struct AboutView: View {
     @Environment(\.controlActiveState) private var activeState
     private let repoURL = URL(string: "https://github.com/leafcompany/macPiano")!
 
-    private var version: String { "Version " + AppVersion.currentDisplay }
+    private var version: String { "Version " + AppVersion.current.number + " (" + AppVersion.currentBuild + ")" }
 
     private var heart: Color {
         return scheme == .dark ? Color(red: 0xA4 / 255.0, green: 0xAC / 255.0, blue: 0x96 / 255.0)
@@ -63,7 +63,7 @@ struct AboutView: View {
             VStack(spacing: 18) {
                 VStack(spacing: 2) {
                     Text(version)
-                    if AppVersion.isBeta { Text("Beta").foregroundColor(.secondary) }
+                    if let label = AppVersion.current.preLabel { Text(label).foregroundColor(.secondary) }
                     Text("Made using Claude")
                 }
                 LinkedImage(light: AboutImages.kofiLight, dark: AboutImages.kofiDark, width: 258,

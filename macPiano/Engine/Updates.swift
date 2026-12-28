@@ -71,21 +71,20 @@ struct AppVersion: Comparable, Equatable {
         return a.pre.count < b.pre.count
     }
 
-    // "1.0.0" or "1.0.0 RC1"
-    var display: String {
-        var s = core.map(String.init).joined(separator: ".")
-        if !pre.isEmpty {
-            var label = ""
-            var previousText = false
-            for p in pre {
-                switch p {
-                case .text(let t): label += (label.isEmpty || previousText ? "" : ".") + t.uppercased(); previousText = true
-                case .num(let n): label += (previousText ? "" : ".") + String(n); previousText = false
-                }
+    // "1.0.0", "1.1.0 Beta 1" or "1.0.0 RC 1"
+    var display: String { return ([number] + [preLabel].compactMap { $0 }).joined(separator: " ") }
+
+    var number: String { return core.map(String.init).joined(separator: ".") }
+
+    // "Beta 1", "RC 1"; nil for a final release.
+    var preLabel: String? {
+        if pre.isEmpty { return nil }
+        return pre.map { part in
+            switch part {
+            case .text(let t): return t == "rc" ? "RC" : t.capitalized
+            case .num(let n): return String(n)
             }
-            s += " " + label
-        }
-        return s
+        }.joined(separator: " ")
     }
 
     // The running app: CFBundleShortVersionString (numeric) plus the MacPianoPrerelease label (RC1, empty for a final release).
@@ -96,7 +95,7 @@ struct AppVersion: Comparable, Equatable {
         return parse(label.isEmpty ? short : short + "-" + label) ?? AppVersion(core: [1, 0, 0], pre: [])
     }
     static var currentBuild: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1" }
-    // "1.0.0 RC1 (172)"
+    // "1.1.0 Beta 1 (298)"
     static var currentDisplay: String { current.display + " (" + currentBuild + ")" }
     static var isBeta: Bool { current.isPrerelease }
 }
@@ -208,7 +207,10 @@ enum ReleaseNotes {
 
     static func blocks(from body: String) -> [Block] {
         var out: [Block] = []
-        for raw in body.replacingOccurrences(of: "\r\n", with: "\n").split(separator: "\n", omittingEmptySubsequences: true) {
+        // GitHub notes may hold HTML (a picture, a section to expand): the tags are left out, the text inside stays.
+        let text = body.replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "</?[A-Za-z][^>]*>", with: "", options: .regularExpression)
+        for raw in text.split(separator: "\n", omittingEmptySubsequences: true) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.isEmpty { continue }
             if line.hasPrefix("#") {

@@ -2,7 +2,12 @@ import XCTest
 @testable import macPiano
 
 final class UpdatesTests: XCTestCase {
-    private func v(_ s: String) -> AppVersion { AppVersion.parse(s)! }
+    // A tag that can't be read fails the test. It must not crash: macOS shows a crash of the test app to the user.
+    private func v(_ s: String, file: StaticString = #filePath, line: UInt = #line) -> AppVersion {
+        if let version = AppVersion.parse(s) { return version }
+        XCTFail("not a version: " + s, file: file, line: line)
+        return AppVersion(core: [-1, 0, 0], pre: [])
+    }
 
     func testOrdering() {
         XCTAssertTrue(v("1.0.0-rc1") < v("1.0.0-rc2"))
@@ -31,7 +36,16 @@ final class UpdatesTests: XCTestCase {
     }
 
     func testDisplayAndFlags() {
-        XCTAssertEqual(v("v1.0.0-rc.1").display, "1.0.0 RC1")
+        XCTAssertEqual(v("v1.0.0-rc.1").display, "1.0.0 RC 1")
+        for tag in ["1.1.0-beta1", "v1.1.0-beta.1", "1.1.0 Beta1"] {
+            XCTAssertEqual(v(tag), v("1.1.0-beta1"))
+            XCTAssertEqual(v(tag).display, "1.1.0 Beta 1")
+            XCTAssertEqual(v(tag).number, "1.1.0")
+            XCTAssertEqual(v(tag).preLabel, "Beta 1")
+        }
+        XCTAssertEqual(v("1.1.0-beta2").preLabel, "Beta 2")
+        XCTAssertNil(v("1.1.0").preLabel)
+        XCTAssertTrue(v("1.0.0") < v("1.1.0-beta1") && v("1.1.0-beta1") < v("1.1.0-beta2") && v("1.1.0-beta2") < v("1.1.0"))
         XCTAssertEqual(v("1.2.3").display, "1.2.3")
         XCTAssertTrue(v("1.0.0-rc1").isPrerelease)
         XCTAssertFalse(v("1.0.0").isPrerelease)
@@ -121,6 +135,11 @@ final class UpdatesTests: XCTestCase {
         XCTAssertThrowsError(try UpdateLogic.releases(status: 200, rateLimitRemaining: nil, data: Data("{".utf8))) {
             XCTAssertEqual($0 as? UpdateError, .unreadable)
         }
+    }
+
+    func testReleaseNotesLeaveOutHTMLTags() {
+        let body = "<img width=\"9\" src=\"https://a.b/c\" />\n\n<details>\n<summary><b>What's new in 1.1.0</b></summary>\n\n* **Less** delay\n* 1 < 2\n\n</details>"
+        XCTAssertEqual(ReleaseNotes.blocks(from: body), [.paragraph("What's new in 1.1.0"), .bullet("**Less** delay"), .bullet("1 < 2")])
     }
 
     func testReleaseNotesBlocks() {
