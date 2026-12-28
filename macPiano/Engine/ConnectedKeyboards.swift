@@ -42,8 +42,9 @@ enum KeyboardList {
         case 0x0322: return "Magic Keyboard with Touch ID and Numeric Keypad (USB-C)"
         case 0x021D...0x021F: return "Apple Keyboard"                                        // aluminum, compact
         case 0x0220...0x0222, 0x024F...0x0251: return "Apple Keyboard with Numeric Keypad"   // aluminum
-        // Apple Pro Keyboard (2000) and white Apple Keyboard (2003): which number is which is not confirmed.
-        case 0x0205, 0x0206, 0x020B...0x020D: return "Apple Keyboard (USB)"
+        case 0x0205: return "Apple Pro Keyboard"                                             // read from Liz's own (M7803)
+        // Another version of it or the white Apple Keyboard (2003): not confirmed which.
+        case 0x0206, 0x020B...0x020D: return "Apple Keyboard (USB)"
         case 0x0208...0x020A, 0x022C...0x022E, 0x0239...0x023B, 0x0255...0x0257: return "Apple Wireless Keyboard"
         default: return nil
         }

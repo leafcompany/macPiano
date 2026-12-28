@@ -119,14 +119,15 @@ final class KeyboardTypeTests: XCTestCase {
         for (ids, name) in [([0x021D, 0x021E, 0x021F], "Apple Keyboard"),
                             ([0x0220, 0x0221, 0x0222, 0x024F, 0x0250, 0x0251], "Apple Keyboard with Numeric Keypad"),
                             ([0x0208, 0x020A, 0x022C, 0x0239, 0x0257], "Apple Wireless Keyboard"),
-                            ([0x0205, 0x0206, 0x020B, 0x020C, 0x020D], "Apple Keyboard (USB)")] {
+                            ([0x0205], "Apple Pro Keyboard"),
+                            ([0x0206, 0x020B, 0x020C, 0x020D], "Apple Keyboard (USB)")] {
             for id in ids { XCTAssertEqual(KeyboardList.appleModel(id), name) }
         }
         XCTAssertNil(KeyboardList.appleModel(0x0207))
         // A keyboard with a USB hub inside: only the keyboard is listed.
-        let hub = HIDKeyboardInfo(product: "Hub in Apple Pro Keyboard", vendor: 0x5AC, productID: 0x1003, usb: true, isKeyboard: false, location: 5)
-        let keyboard = HIDKeyboardInfo(product: "Apple Extended USB Keyboard", vendor: 0x5AC, productID: 0x020B, usb: true, location: 6)
-        XCTAssertEqual(KeyboardList.keyboards([hub, keyboard]).map(\.name), ["Apple Keyboard (USB)"])
+        let hub = HIDKeyboardInfo(product: "Hub in Apple Pro Keyboard", vendor: 0x5AC, productID: 0x1002, usb: true, isKeyboard: false, location: 5)
+        let keyboard = HIDKeyboardInfo(product: "Apple Extended USB Keyboard", vendor: 0x5AC, productID: 0x0205, usb: true, location: 6)
+        XCTAssertEqual(KeyboardList.keyboards([hub, keyboard]).map(\.name), ["Apple Pro Keyboard"])
     }
 
     func testDefaultNames() {
