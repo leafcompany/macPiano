@@ -5,10 +5,13 @@ import AppKit
 // Automatic keyboard detection, the saved answers and the steps of the Identify Your Keyboard window.
 final class KeyboardTypeTests: XCTestCase {
     private func freshDefaults() -> UserDefaults { UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)! }
-    // 1 = ANSI, 2 = ISO, 3 = JIS, anything else unknown
-    private func make(_ d: UserDefaults, number: Int) -> KeyboardTypes {
-        KeyboardTypes(defaults: d, number: number, detect: { KeyboardType(rawValue: $0) })
+    // Type numbers: 1 = ANSI, 2 = ISO, 3 = JIS, anything else unknown. Sender 100 + n comes from device n.
+    private func make(_ d: UserDefaults, number: Int, _ list: @escaping () -> [ConnectedKeyboard] = { [KeyboardTypeTests.a] }) -> KeyboardTypes {
+        KeyboardTypes(defaults: d, number: number, list: list, deviceOfSender: { $0 > 100 ? $0 - 100 : nil }, detect: { KeyboardType(rawValue: $0) })
     }
+    private static let a = ConnectedKeyboard(id: "built-in", name: "MacBook's built-in", device: 1)
+    private static let b = ConnectedKeyboard(id: "046d:c31c", name: "USB Keyboard", device: 2)
+    private let a = KeyboardTypeTests.a, b = KeyboardTypeTests.b
 
     func testMacOSTypes() {
         XCTAssertEqual(KeyboardType.detect(40), .ansi)      // the three types the Keyboard Setup Assistant assigns
@@ -27,70 +30,177 @@ final class KeyboardTypeTests: XCTestCase {
         }
     }
 
-    func testFollowsTheKeyboardOfTheLastKeyPress() {
-        let k = make(freshDefaults(), number: 2)
-        k.keyPressed(on: 1)
+    func testEachKeyboardHasItsOwnType() {
+        let d = freshDefaults()
+        let k = make(d, number: 2) { [self] in [a, b] }
+        XCTAssertEqual(k.activeID, a.id)
+        k.keyPressed(sender: 102, number: 1)
+        XCTAssertEqual(k.activeID, b.id)
         XCTAssertEqual(k.extraKeys, .none)
-        k.keyPressed(on: 2)
-        XCTAssertEqual(k.extraKeys, .iso)
-        k.choice = KeyboardType.jis.rawValue                 // a fixed choice wins on every keyboard
-        k.keyPressed(on: 1)
+        k.setChoice(KeyboardType.jis.rawValue, of: b.id)
         XCTAssertEqual(k.extraKeys, .jis)
+        k.keyPressed(sender: 101, number: 2)
+        XCTAssertEqual(k.extraKeys, .iso)                    // the other one is still on Automatic
+        XCTAssertEqual(k.choice(of: a.id), 0)
+        let again = make(d, number: 2) { [self] in [a, b] }  // relaunch
+        XCTAssertEqual(again.type(of: b.id), .jis)
+        XCTAssertEqual(again.type(of: a.id), .iso)
+    }
+
+    func testSameTypeNumberIsToldApartBySender() {
+        let k = make(freshDefaults(), number: 2) { [self] in [a, b] }
+        k.setChoice(KeyboardType.ansi.rawValue, of: b.id)
+        k.keyPressed(sender: 102, number: 2)
+        XCTAssertEqual(k.extraKeys, .none)
+        k.keyPressed(sender: 101, number: 2)
+        XCTAssertEqual(k.extraKeys, .iso)
+    }
+
+    func testWithoutSenderTheTypeNumberDecides() {
+        let k = make(freshDefaults(), number: 2) { [self] in [a, b] }
+        k.keyPressed(sender: 102, number: 1)
+        k.keyPressed(sender: 0, number: 2)
+        XCTAssertEqual(k.activeID, a.id)
+        k.keyPressed(sender: 0, number: 1)
+        XCTAssertEqual(k.activeID, b.id)
+        k.keyPressed(sender: 0, number: 55)                  // fits none: stays
+        XCTAssertEqual(k.activeID, b.id)
+        k.keyPressed(sender: 50, number: 2)                  // a sender that is not a listed keyboard
+        XCTAssertEqual(k.activeID, a.id)
+    }
+
+    // The device number travels in the event itself.
+    func testSenderOfAnEvent() {
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)!
+        XCTAssertEqual(KeyInputPolicy.sender(of: e), 0)      // made by software: no device
+        e.setIntegerValueField(CGEventField(rawValue: 87)!, value: 102)
+        XCTAssertEqual(KeyInputPolicy.sender(of: e), 102)
+    }
+
+    func testReconnecting() {
+        var list = [a, b]
+        let k = make(freshDefaults(), number: 2) { list }
+        k.keyPressed(sender: 102, number: 1)
+        k.setChoice(KeyboardType.jis.rawValue, of: b.id)
+        k.rename(b.id, to: "Desk")
+        list = [a]
+        k.refresh()
+        XCTAssertEqual(k.activeID, a.id)
+        XCTAssertEqual(k.extraKeys, .iso)
+        list = [a, ConnectedKeyboard(id: b.id, name: b.name, device: 9)]     // same keyboard, new device number
+        k.refresh()
+        k.keyPressed(sender: 109, number: 1)
+        XCTAssertEqual(k.name(of: k.activeID), "Desk")
+        XCTAssertEqual(k.extraKeys, .jis)
+    }
+
+    func testNames() {
+        let d = freshDefaults()
+        let k = make(d, number: 2)
+        XCTAssertEqual(k.name(of: a.id), "MacBook's built-in")
+        k.rename(a.id, to: "  Mine ")
+        XCTAssertEqual(make(d, number: 2).name(of: a.id), "Mine")
+        k.rename(a.id, to: " ")                              // empty: the default again
+        XCTAssertEqual(k.name(of: a.id), "MacBook's built-in")
+        k.rename(a.id, to: "MacBook's built-in")
+        XCTAssertEqual(k.customName(of: a.id), "")
+    }
+
+    func testDefaultNames() {
+        func info(_ product: String, _ vendor: Int, _ id: Int, serial: String = "", builtIn: Bool = false, virtual: Bool = false, location: Int = 0) -> HIDKeyboardInfo {
+            HIDKeyboardInfo(product: product, vendor: vendor, productID: id, serial: serial, builtIn: builtIn, virtual: virtual, location: location)
+        }
+        func names(_ d: [HIDKeyboardInfo]) -> [String] { KeyboardList.keyboards(d).map(\.name) }
+        XCTAssertEqual(names([info("Someone's Keyboard", 0x4C, 0x0267), info("Apple Internal Keyboard / Trackpad", 0x5AC, 0x281, builtIn: true)]),
+                       ["MacBook's built-in", "Magic Keyboard"])
+        XCTAssertEqual(names([info("Magic Keyboard", 0x5AC, 0x029A)]), ["Magic Keyboard with Touch ID"])
+        XCTAssertEqual(names([info("New Apple Keyboard", 0x5AC, 0x9999)]), ["New Apple Keyboard"])     // unknown model: macOS's name
+        XCTAssertEqual(names([info("Not Apple", 0x1234, 0x0267)]), ["Not Apple"])
+        XCTAssertEqual(names([info(" ", 0x1234, 1)]), ["Keyboard"])
+        XCTAssertEqual(names([info("Gaming Mouse", 0x1234, 1), info("YubiKey", 0x1050, 1), info("Some Keyboard", 1, 1, virtual: true)]), [])
+        // Two of the same model
+        let twins = KeyboardList.keyboards([info("K", 1, 2, location: 20), info("K", 1, 2, location: 10)])
+        XCTAssertEqual(twins.map(\.name), ["K", "K 2"])
+        XCTAssertEqual(twins.map(\.id), ["0001:0002", "0001:0002#2"])
+        XCTAssertEqual(KeyboardList.keyboards([info("K", 1, 2, serial: "S1"), info("K", 1, 2, serial: "S2")]).map(\.id), ["0001:0002:S1", "0001:0002:S2"])
+    }
+
+    func testThisMacHasAKeyboard() {
+        XCTAssertEqual(Set(KeyboardList.connected().map(\.id)).count, KeyboardList.connected().count)
     }
 
     func testUnknownKeyboardAsksOnce() {
         let d = freshDefaults()
-        let k = make(d, number: 77)
-        XCTAssertEqual(k.pending, 77)
+        let k = make(d, number: 77) { [self] in [a, b] }
+        XCTAssertEqual(k.pending, a.id)
         XCTAssertEqual(k.extraKeys, .none)
-        k.identify(.jis, number: 77)
+        k.identify(.jis, id: a.id)
         XCTAssertNil(k.pending)
         XCTAssertEqual(k.extraKeys, .jis)
-        XCTAssertEqual(k.choice, KeyboardType.jis.rawValue)  // the picker shows it
-        k.choice = 0                                         // back to Automatic: the answer is still known
-        let again = make(d, number: 77)                      // relaunch
+        XCTAssertEqual(k.choice(of: a.id), KeyboardType.jis.rawValue)        // the picker shows it
+        k.setChoice(0, of: a.id)                                             // back to Automatic: the answer is still known
+        let again = make(d, number: 77) { [self] in [a, b] }                 // relaunch
         XCTAssertNil(again.pending)
         XCTAssertEqual(again.extraKeys, .jis)
-        again.keyPressed(on: 78)                             // another unknown one asks for itself
-        XCTAssertEqual(again.pending, 78)
-        again.choice = KeyboardType.ansi.rawValue            // a fixed choice: nothing to ask
+        again.keyPressed(sender: 102, number: 77)            // another unknown one, even with the same number, asks for itself
+        XCTAssertEqual(again.pending, b.id)
+        again.setChoice(KeyboardType.ansi.rawValue, of: b.id)                // a fixed choice: nothing to ask
         XCTAssertNil(again.pending)
     }
 
     func testNotNowMeansANSIAndIsRemembered() {
         let d = freshDefaults()
-        make(d, number: 77).dismiss(number: 77)
+        make(d, number: 77).dismiss(id: a.id)
         let k = make(d, number: 77)
         XCTAssertNil(k.pending)
-        XCTAssertEqual(k.current, .ansi)
-        k.identify(.iso, number: 77)
-        k.dismiss(number: 77)                                // Not Now from Settings changes nothing
-        XCTAssertEqual(k.current, .iso)
+        XCTAssertEqual(k.type(of: a.id), .ansi)
+        k.identify(.iso, id: a.id)
+        k.dismiss(id: a.id)                                  // Not Now from Settings changes nothing
+        XCTAssertEqual(k.type(of: a.id), .iso)
         let known = make(freshDefaults(), number: 2)
-        known.dismiss(number: 2)
-        XCTAssertEqual(known.current, .iso)
-        XCTAssertEqual(known.choice, 0)
+        known.dismiss(id: a.id)
+        XCTAssertEqual(known.type(of: a.id), .iso)
+        XCTAssertEqual(known.choice(of: a.id), 0)
     }
 
     func testIdentifyingAKnownKeyboard() {
         let k = make(freshDefaults(), number: 2)
-        k.identify(.jis, number: 2)
-        XCTAssertEqual(k.choice, KeyboardType.jis.rawValue)
-        k.identify(.iso, number: 2)                          // same as macOS says: still the user's choice
-        XCTAssertEqual(k.choice, KeyboardType.iso.rawValue)
+        k.identify(.jis, id: a.id)
+        XCTAssertEqual(k.choice(of: a.id), KeyboardType.jis.rawValue)
+        k.identify(.iso, id: a.id)                           // same as macOS says: still the user's choice
+        XCTAssertEqual(k.choice(of: a.id), KeyboardType.iso.rawValue)
     }
 
     func testSwappedISOKey() {
         let d = freshDefaults()
-        make(d, number: 77).identify(.iso, number: 77, isoKey: ExtraKeys.section)
+        make(d, number: 77).identify(.iso, id: a.id, isoKey: ExtraKeys.section)
         let k = make(d, number: 77)
         XCTAssertEqual(k.extraKeys, .isoSwapped)
         XCTAssertEqual(KeyMap.offset(for: 10, scale: nil, extra: k.extraKeys), -1)
         XCTAssertNil(KeyMap.offset(for: 50, scale: nil, extra: k.extraKeys))
         XCTAssertEqual(KeyMap.offset(for: 10, scale: Scale.find("major-ionian")!, extra: .isoSwapped), -1)
         XCTAssertEqual(KeyMap.scaleLabel(step: -1, extra: .isoSwapped), "`")
-        k.identify(.iso, number: 77, isoKey: ExtraKeys.grave)
+        k.identify(.iso, id: a.id, isoKey: ExtraKeys.grave)
         XCTAssertEqual(k.extraKeys, .iso)
+    }
+
+    // 1.0.7 had one type for every keyboard, and answers saved by type number.
+    func testMigrationFrom107() {
+        let d = freshDefaults()
+        d.set(KeyboardType.jis.rawValue, forKey: KeyboardTypes.oldChoiceKey)
+        var list = [a]
+        let k = make(d, number: 2) { list }
+        XCTAssertEqual(k.choice(of: a.id), KeyboardType.jis.rawValue)
+        list = [a, b]
+        k.refresh()
+        XCTAssertEqual(k.choice(of: b.id), 0)                // a keyboard connected later starts on Automatic
+        let old = freshDefaults()
+        old.set(0, forKey: KeyboardTypes.oldChoiceKey)
+        old.set(["77": KeyboardType.iso.rawValue], forKey: KeyboardTypes.answersKey)
+        old.set(["77": Int(ExtraKeys.section)], forKey: KeyboardTypes.isoKeyKey)
+        let unknown = make(old, number: 77)
+        XCTAssertNil(unknown.pending)
+        XCTAssertEqual(unknown.extraKeys, .isoSwapped)
     }
 
     func testOldTogglesMigrate() {

@@ -40,6 +40,7 @@
 		7C5FD051ADBDAFE05965FF8E /* TransposeLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCFC97C990E8813B4F9A47 /* TransposeLabelTests.swift */; };
 		841FC00B112E8947EA250D41 /* ModeSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */; };
 		842F4129C9CFA115C22C5116 /* KeyboardTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270803388F4413E01244D603 /* KeyboardTypeTests.swift */; };
+		87BC7FDA236E94F761A6CF40 /* ConnectedKeyboards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */; };
 		8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */; };
 		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
 		95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */; };
@@ -110,6 +111,7 @@
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
 		9F80134F908573070C037ED4 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		A61814E5E9FCAD3947AF67CE /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
+		B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedKeyboards.swift; sourceTree = "<group>"; };
 		B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalStateTests.swift; sourceTree = "<group>"; };
 		B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitch.swift; sourceTree = "<group>"; };
 		BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JISKeysTests.swift; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 				DBEEB335F253D6855E944F45 /* BankReader.swift */,
 				4EF846494077D9046A865BB4 /* ChordMemory.swift */,
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
+				B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */,
 				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
 				C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */,
 				3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */,
@@ -394,6 +397,7 @@
 				0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */,
 				38F369E599F3247575E67212 /* ChordMemory.swift in Sources */,
 				6BB317739E984D22EDA2075F /* Chords.swift in Sources */,
+				87BC7FDA236E94F761A6CF40 /* ConnectedKeyboards.swift in Sources */,
 				97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */,
 				CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */,
 				BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */,

@@ -69,12 +69,12 @@ final class ISOKeysTests: XCTestCase {
         piano.octaveShift = 0                                          // base 60
         let keys = ExtraKeys.iso.codes
 
-        keyboards.choice = KeyboardType.ansi.rawValue
+        keyboards.setChoice(KeyboardType.ansi.rawValue, of: keyboards.activeID)
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [])                          // ANSI: nothing plays
         for c in keys { piano.handleKeyUp(c) }
 
-        keyboards.choice = KeyboardType.iso.rawValue
+        keyboards.setChoice(KeyboardType.iso.rawValue, of: keyboards.activeID)
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [59, 78, 79])                // B2, F#4, G4 at the default octave
         for c in keys { piano.handleKeyUp(c) }
@@ -111,7 +111,7 @@ final class ISOKeysTests: XCTestCase {
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [59, 79])
         for c in keys { piano.handleKeyUp(c) }
-        keyboards.choice = KeyboardType.ansi.rawValue
+        keyboards.setChoice(KeyboardType.ansi.rawValue, of: keyboards.activeID)
         for c in keys { piano.handleKeyDown(c) }
         XCTAssertEqual(piano.activeNotes, [])
         for c in keys { piano.handleKeyUp(c) }

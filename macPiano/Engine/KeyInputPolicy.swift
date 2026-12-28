@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 // When the hardware key-state poll may START a note.
 // Key events only reach the app through the event monitor while macPiano really owns the keyboard.
@@ -7,6 +8,13 @@ import Foundation
 // a mouse button went down inside macPiano and is still held (a control is tracking the mouse, which
 // can stop key events). Releases are always taken from the poll (see PianoEngine.pollKeys).
 enum KeyInputPolicy {
+    // The device that sent a key event (IO registry number). Apple does not document this field; it is 0 for events
+    // without a device, and KeyboardTypes then goes by the keyboard type number.
+    static func sender(of event: CGEvent) -> UInt64 {
+        guard let field = CGEventField(rawValue: 87) else { return 0 }
+        return UInt64(bitPattern: event.getIntegerValueField(field))
+    }
+
     // Which computer keys do anything. sustainKey: 0 = Space and Tab, 1 = Space only, 2 = Tab only (Settings).
     // The computer-keyboard piano works in Mouse Mode and Touch Mode alike (Round 49 reverted the Round 48 rule that
     // switched it off in Touch Mode). Unmapped keys are silently swallowed by the rule in PianoEngine.

@@ -8,8 +8,7 @@ final class KeyboardSetup: ObservableObject {
 
     @Published var state = KeyboardIdentification()
     @Published private(set) var fromSettings = false
-    private var startNumber = 0      // the keyboard the window was opened for
-    private var number = 0           // the keyboard the key was pressed on
+    private var keyboard = ""        // id of the keyboard the window was opened for
     private var open = false
     private var answered = false
     private weak var window: NSWindow?
@@ -18,11 +17,10 @@ final class KeyboardSetup: ObservableObject {
     private let keyboards = KeyboardTypes.shared
 
     // Call right before opening the window.
-    func begin(fromSettings: Bool) {
+    func begin(keyboard id: String, fromSettings: Bool) {
         if open { return }                    // already on screen: opening it again only brings it forward
         self.fromSettings = fromSettings
-        startNumber = keyboards.number
-        number = startNumber
+        keyboard = id
         answered = false
         state = KeyboardIdentification()
     }
@@ -50,7 +48,7 @@ final class KeyboardSetup: ObservableObject {
     }
 
     private func closed() {
-        if !answered { keyboards.dismiss(number: startNumber) }
+        if !answered { keyboards.dismiss(id: keyboard) }
         detach()
     }
 
@@ -62,18 +60,16 @@ final class KeyboardSetup: ObservableObject {
         guard state.listens else { return false }
         // Keyboard navigation: Tab moves between the buttons, Space presses one.
         if NSApp.isFullKeyboardAccessEnabled, event.keyCode == 48 || event.keyCode == 49 { return false }
-        number = event.cgEvent.map { Int($0.getIntegerValueField(.keyboardEventKeyboardType)) } ?? number
         state.press(event.keyCode, japanese: KeyboardType.inputSourceIsJapanese)
         return true
     }
 
-    func chooseManually() { state.chooseManually(current: keyboards.current) }
+    func chooseManually() { state.chooseManually(current: keyboards.type(of: keyboard)) }
     func back() { state.back() }
     func notNow() { window?.close() }
     func done() {
         answered = true
-        if number != startNumber, KeyboardType.detect(startNumber) == nil { keyboards.identify(state.selection, number: startNumber) }
-        keyboards.identify(state.selection, number: number, isoKey: state.isoKey)
+        keyboards.identify(state.selection, id: keyboard, isoKey: state.isoKey)
         window?.close()
     }
 }

@@ -76,14 +76,14 @@ final class JISKeysTests: XCTestCase {
             XCTAssertEqual(piano.activeNotes, [])                             // no stuck notes
             return Set(notes)
         }
-        keyboards.choice = KeyboardType.ansi.rawValue
+        keyboards.setChoice(KeyboardType.ansi.rawValue, of: keyboards.activeID)
         XCTAssertEqual(played(), [])
-        keyboards.choice = KeyboardType.jis.rawValue
+        keyboards.setChoice(KeyboardType.jis.rawValue, of: keyboards.activeID)
         XCTAssertEqual(played(), [78, 79])                                    // F#4 G4, nothing from key 50
         piano.settings.scaleID = "major-ionian"
         XCTAssertEqual(played(), [79])
         piano.settings.scaleID = ""
-        keyboards.choice = KeyboardType.iso.rawValue
+        keyboards.setChoice(KeyboardType.iso.rawValue, of: keyboards.activeID)
         XCTAssertEqual(played(), [59, 78, 79])                                // ISO as before
     }
 }

@@ -96,6 +96,12 @@ struct SettingsView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var showExperimental = ExperimentalFlags.shared.unlocked
     @State private var settingsWindow: NSWindow?
+    @State private var pickedKeyboard: String?
+
+    // The keyboard picked in the list; until then (or if it was disconnected) the one played last.
+    private var keyboardID: String {
+        return keyboards.connected.first { $0.id == pickedKeyboard }?.id ?? keyboards.activeID
+    }
 
     var body: some View {
         TabView {
@@ -225,12 +231,21 @@ struct SettingsView: View {
                     .foregroundColor(.secondary)
             }
             Section("Computer keyboard") {
-                Picker("Keyboard type", selection: $keyboards.choice) {
+                LabeledContent("Keyboard") {
+                    HStack(spacing: 8) {
+                        Picker("Keyboard", selection: Binding(get: { keyboardID }, set: { pickedKeyboard = $0 })) {
+                            ForEach(keyboards.connected) { Text(keyboards.name(of: $0.id)).tag($0.id) }
+                        }
+                        .labelsHidden()
+                        KeyboardNameButton(keyboards: keyboards, id: keyboardID)
+                    }
+                }
+                Picker("Keyboard type", selection: Binding(get: { keyboards.choice(of: keyboardID) }, set: { keyboards.setChoice($0, of: keyboardID) })) {
                     Text("Automatic").tag(0)
                     ForEach(KeyboardType.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                 }
                 Button("Identify Keyboard…") {
-                    KeyboardSetup.shared.begin(fromSettings: true)
+                    KeyboardSetup.shared.begin(keyboard: keyboardID, fromSettings: true)
                     openWindow(id: KeyboardSetup.windowID)
                 }
                 Text("ISO and JIS keyboards have extra keys that play more notes.")
@@ -385,5 +400,35 @@ struct LogoSymbolPicker: View {
             }
         }
         .padding(.top, 4)
+    }
+}
+
+// The pencil beside the keyboard picker: a small popover to change the name. An empty name is the default again.
+private struct KeyboardNameButton: View {
+    @ObservedObject var keyboards: KeyboardTypes
+    let id: String
+    @State private var editing: String?      // id of the keyboard whose name is being edited
+    @State private var text = ""
+
+    var body: some View {
+        Button {
+            text = keyboards.name(of: id)
+            editing = id
+        } label: { Image(systemName: "pencil") }
+        .accessibilityLabel("Edit keyboard name")
+        .help("Edit Name")
+        .popover(isPresented: Binding(get: { editing != nil }, set: { if !$0 { save() } }), arrowEdge: .bottom) { editor }
+    }
+    private var editor: some View {
+        TextField("Name", text: $text, prompt: Text(keyboards.defaultName(of: editing ?? id)))
+            .labelsHidden()
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 220)
+            .padding(12)
+            .onSubmit { save() }
+    }
+    private func save() {
+        if let id = editing { keyboards.rename(id, to: text) }
+        editing = nil
     }
 }

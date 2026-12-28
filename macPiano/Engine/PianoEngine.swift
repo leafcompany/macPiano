@@ -744,8 +744,12 @@ final class PianoEngine: ObservableObject {
             guard let self = self else { return event }
             if self.keysSuspended() { return event }
             let code = event.keyCode
-            if let number = event.cgEvent?.getIntegerValueField(.keyboardEventKeyboardType) { self.keyboards.keyPressed(on: Int(number)) }
+            if event.type == .keyDown, !event.isARepeat, let e = event.cgEvent {
+                self.keyboards.keyPressed(sender: KeyInputPolicy.sender(of: e), number: Int(e.getIntegerValueField(.keyboardEventKeyboardType)))
+            }
             if !self.isActiveKey(code) {
+                // An extra key held on one keyboard while another one was played: its release still counts.
+                if event.type == .keyUp, self.downKeys.contains(code) { self.handleKeyUp(code); return nil }
                 return self.swallowsUnmapped(event) ? nil : event
             }
             if event.type == .keyDown {

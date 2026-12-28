@@ -156,8 +156,8 @@ struct ContentView: View {
         // the content, so a status banner or the MIDI footer raise it automatically.
         .frame(minWidth: 1200)
         // A keyboard macOS does not know: ask which one it is.
-        .onReceive(KeyboardTypes.shared.$pending.compactMap { $0 }.receive(on: DispatchQueue.main)) { _ in
-            KeyboardSetup.shared.begin(fromSettings: false)
+        .onReceive(KeyboardTypes.shared.$pending.compactMap { $0 }.receive(on: DispatchQueue.main)) { id in
+            KeyboardSetup.shared.begin(keyboard: id, fromSettings: false)
             openWindow(id: KeyboardSetup.windowID)
         }
         .toolbar(removing: .title) // hides the 'macPiano' title text (traffic lights stay, title bar height unchanged)
