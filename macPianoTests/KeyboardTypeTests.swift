@@ -105,6 +105,22 @@ final class KeyboardTypeTests: XCTestCase {
         XCTAssertEqual(make(d, number: 1).extraKeys, .iso)
     }
 
+    func testRecognizedTypeIsOnTop() {
+        var s = KeyboardIdentification()
+        s.press(50, japanese: false)
+        XCTAssertEqual(s.order, [.iso, .ansi, .jis])
+        s.selection = .jis                                   // clicking a row does not move it
+        XCTAssertEqual(s.order, [.iso, .ansi, .jis])
+        s.back()
+        s.press(6, japanese: false)
+        XCTAssertEqual(s.order, [.ansi, .iso, .jis])
+        s.back()
+        s.press(6, japanese: true)
+        XCTAssertEqual(s.order, [.jis, .ansi, .iso])
+        s.chooseManually(current: .iso)
+        XCTAssertEqual(s.order, [.iso, .ansi, .jis])
+    }
+
     func testKeyPresses() {
         for code in [50, 10] as [UInt16] {
             var s = KeyboardIdentification()

@@ -141,7 +141,11 @@ struct KeyboardIdentification: Equatable {
 
     var step = Step.press
     var selection = KeyboardType.ansi
+    private(set) var first = KeyboardType.ansi    // the recognized type (or the one in use): top of the list
     private(set) var isoKey: UInt16?       // the ISO key that was pressed (50 or 10)
+
+    // The recognized type first, then ANSI, ISO, JIS. Clicking another type does not move the rows.
+    var order: [KeyboardType] { return [first] + KeyboardType.allCases.filter { $0 != first } }
 
     var listens: Bool { return step == .press || step == .retry }
 
@@ -152,20 +156,22 @@ struct KeyboardIdentification: Equatable {
         switch code {
         case ExtraKeys.grave, ExtraKeys.section:
             isoKey = code
-            selection = .iso
-            step = .confirm
+            show(.iso, .confirm)
         case Key.z:
             isoKey = nil
-            selection = japanese ? .jis : .ansi
-            step = .confirm
+            show(japanese ? .jis : .ansi, .confirm)
         default:
             step = .retry
         }
     }
     mutating func chooseManually(current: KeyboardType) {
         isoKey = nil
-        selection = current
-        step = .choose
+        show(current, .choose)
+    }
+    private mutating func show(_ type: KeyboardType, _ next: Step) {
+        first = type
+        selection = type
+        step = next
     }
     mutating func back() {
         isoKey = nil

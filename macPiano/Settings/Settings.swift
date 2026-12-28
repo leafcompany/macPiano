@@ -161,19 +161,6 @@ struct SettingsView: View {
 
     private var keyboardTab: some View {
         Form {
-            Section("Computer keyboard") {
-                Picker("Keyboard type", selection: $keyboards.choice) {
-                    Text("Automatic").tag(0)
-                    ForEach(KeyboardType.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                }
-                Button("Identify Keyboard…") {
-                    KeyboardSetup.shared.begin(fromSettings: true)
-                    openWindow(id: KeyboardSetup.windowID)
-                }
-                Text("ISO and JIS keyboards have extra keys that play more notes.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
             Section("Velocity") {
                 Slider(value: Binding(get: { Double(settings.defaultVelocity) }, set: { settings.defaultVelocity = Int($0.rounded()) }), in: 1...127) {
                     Text("Default velocity: " + String(settings.defaultVelocity))
@@ -234,6 +221,19 @@ struct SettingsView: View {
                     }
                 }
                 Text("Built for macOS 27 touch. Works on MacBook Pro with PROLED XDR and on iPad with Sidecar.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            Section("Computer keyboard") {
+                Picker("Keyboard type", selection: $keyboards.choice) {
+                    Text("Automatic").tag(0)
+                    ForEach(KeyboardType.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                }
+                Button("Identify Keyboard…") {
+                    KeyboardSetup.shared.begin(fromSettings: true)
+                    openWindow(id: KeyboardSetup.windowID)
+                }
+                Text("ISO and JIS keyboards have extra keys that play more notes.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

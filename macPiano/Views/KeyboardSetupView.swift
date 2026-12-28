@@ -109,7 +109,7 @@ struct KeyboardSetupView: View {
                 if setup.state.listens {
                     ShiftKeysPicture()
                 } else {
-                    Image(systemName: "keyboard.fill")
+                    Image(systemName: "keyboard")
                         .font(.system(size: 78, weight: .medium))
                         .foregroundStyle(Color.accentColor)
                 }
@@ -152,7 +152,7 @@ struct KeyboardSetupView: View {
 
     private var typePicker: some View {
         Picker("Keyboard type", selection: $setup.state.selection) {
-            ForEach(KeyboardType.allCases, id: \.self) { type in
+            ForEach(setup.state.order, id: \.self) { type in
                 (Text(type.title + "  ") + Text(type.regions).foregroundColor(.secondary))
                     .font(.system(size: 13, weight: .medium))
                     .frame(height: 18)     // rows 24 pt apart
@@ -219,10 +219,10 @@ struct ShiftKeysPicture: View {
                     Image(systemName: "arrowshape.down.fill")
                         .font(.system(size: 47, weight: .thin))
                         .foregroundStyle(Color.accentColor)
-                        .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 0.6)), isActive: !reduceMotion)
+                        .symbolEffect(.wiggle, options: .repeat(.periodic(delay: 1.5)).speed(0.5), isActive: !reduceMotion)
                         .fixedSize()
                         .frame(height: 0)
-                        .offset(y: -1.15)
+                        .offset(y: -11.15)
                 }
         }
     }
