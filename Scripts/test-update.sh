@@ -129,6 +129,7 @@ for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage silent s
   if grep -q '^error' "$LOG" 2>/dev/null; then
     for p in $(pids); do W=$("$T/window" "$p" | head -1); if [ -n "$W" ]; then screencapture -x -o -l "$W" "$OUT/$s-message.png" || true; fi; done
   fi
+  echo "saved as a check that worked: $(defaults read $ID s.lastUpdateCheck 2>/dev/null || echo no)"
   echo "quarantine mark on the app: $(xattr -lr "$T/old/macPiano.app" 2>/dev/null | grep -c com.apple.quarantine || true)"
   echo "-> build $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$T/old/macPiano.app/Contents/Info.plist") on disk, signature $(codesign --verify --deep --strict "$T/old/macPiano.app" 2>&1 && echo ok)"
   stop
