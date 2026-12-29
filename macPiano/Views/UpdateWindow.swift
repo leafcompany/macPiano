@@ -50,7 +50,7 @@ final class UpdateChecker: NSObject, ObservableObject {
 
     private func checkSilently(atLaunch: Bool) {
         guard frequency != .never, window == nil, !isChecking, !isSilent, let u = try? startedUpdater(), !u.sessionInProgress,
-              frequency.isDue(last: u.lastUpdateCheckDate, atLaunch: atLaunch) else { return }
+              frequency.isDue(last: UpdateFrequency.lastCheck(), atLaunch: atLaunch) else { return }
         isSilent = true
         u.checkForUpdatesInBackground()
     }
@@ -170,6 +170,9 @@ extension UpdateChecker: SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> { UpdateRules.channels(includeBeta: includeBeta) }
     func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool { false }
     func allowedSystemProfileKeys(for updater: SPUUpdater) -> [String]? { [] }
+
+    // The list of versions was read, whether it has a new one or not.
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) { UpdateFrequency.checked() }
 
     func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
         guard isSilent else { return }

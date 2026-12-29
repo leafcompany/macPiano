@@ -115,6 +115,7 @@ enum BetaPreference {
 enum UpdateFrequency: Int, CaseIterable {
     case onOpen = 0, daily, weekly, never
     static let key = "s.updateCheck"
+    static let lastKey = "s.lastUpdateCheck"   // the last check that really read the list of versions
 
     var title: String {
         switch self {
@@ -130,7 +131,11 @@ enum UpdateFrequency: Int, CaseIterable {
     }
     func save(defaults: UserDefaults = .standard) { defaults.set(rawValue, forKey: UpdateFrequency.key) }
 
-    // last = the last check of any kind (Sparkle saves it), nil = never. A date in the future (wrong clock) counts as due.
+    static func lastCheck(defaults: UserDefaults = .standard) -> Date? { defaults.object(forKey: lastKey) as? Date }
+    // Sparkle's own date also counts a check without internet, so macPiano keeps this one.
+    static func checked(_ date: Date = Date(), defaults: UserDefaults = .standard) { defaults.set(date, forKey: lastKey) }
+
+    // last = the last check of any kind that worked, nil = never. A date in the future (wrong clock) counts as due.
     func isDue(last: Date?, now: Date = Date(), atLaunch: Bool) -> Bool {
         let days: Double
         switch self {

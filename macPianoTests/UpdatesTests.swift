@@ -123,4 +123,21 @@ final class UpdatesTests: XCTestCase {
             XCTAssertTrue(due(.weekly, hoursAgo: -5, atLaunch: launch))
         }
     }
+
+    // A check without internet isn't saved, so the next one stays due.
+    func testOnlyAWorkingCheckIsSaved() throws {
+        let name = "macPiano.tests.lastcheck"
+        let d = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { d.removePersistentDomain(forName: name) }
+        d.removePersistentDomain(forName: name)
+        d.set(Date(), forKey: "SULastCheckTime")                 // what Sparkle saves, also when it fails
+        XCTAssertNil(UpdateFrequency.lastCheck(defaults: d))
+        XCTAssertTrue(UpdateFrequency.daily.isDue(last: UpdateFrequency.lastCheck(defaults: d), atLaunch: false))
+        UpdateFrequency.checked(defaults: d)
+        XCTAssertFalse(UpdateFrequency.daily.isDue(last: UpdateFrequency.lastCheck(defaults: d), atLaunch: false))
+    }
+
+    @MainActor func testUpdaterAnswersSparklesListWasRead() {
+        XCTAssertTrue(UpdateChecker.shared.responds(to: NSSelectorFromString("updater:didFinishLoadingAppcast:")))
+    }
 }
