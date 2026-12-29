@@ -172,7 +172,8 @@ struct ContentView: View {
         // header 26, gap 14, controls row 61 (chord box), gap 14, keyboard 210 (fixed), bottom pad 18 = 357 pt. CenteredBlock
         // (above) keeps the block at its natural height and centers it when the window is taller; the minimum height follows
         // the content, so a status banner or the MIDI footer raise it automatically.
-        .frame(minWidth: 1200)
+        // 1210 since Round 96: the chord box grew by 10 pt and no other control may get shorter for it.
+        .frame(minWidth: 1210)
         // A keyboard macOS does not know: ask which one it is.
         .onReceive(KeyboardTypes.shared.$pending.compactMap { $0 }.receive(on: DispatchQueue.main)) { id in
             KeyboardSetup.shared.begin(keyboard: id, fromSettings: false)

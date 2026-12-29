@@ -58,7 +58,7 @@ struct VolumeBox: View {
 
 // Shows the chord being played, like the display in Logic Pro.
 struct ChordBox: View {
-    static let width: CGFloat = 230   // the instrument picker above it has the same width
+    static let width: CGFloat = 240   // the instrument picker above it has the same width
     @ObservedObject var piano: PianoEngine
     @ObservedObject var notes: NoteState
 
