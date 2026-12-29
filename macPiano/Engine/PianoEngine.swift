@@ -95,6 +95,7 @@ final class PianoEngine: ObservableObject {
     private var bendTimer: Timer?
     private var bendTarget: Double?
     private var lastRawBend = 8192
+    private var missingFont: String?   // the saved soundfont wasn't there at launch: its choice stays saved until another one is made
     private var midiClient = MIDIClientRef()
     private var midiPort = MIDIPortRef()
 
@@ -163,13 +164,15 @@ final class PianoEngine: ObservableObject {
         var url: URL? = nil
         if let path = defaults.string(forKey: "soundFontPath"), FileManager.default.fileExists(atPath: path) {
             url = URL(fileURLWithPath: path)
+        } else {
+            missingFont = defaults.string(forKey: "soundFontPath")
         }
         var preferred: (Int, Int, Int)? = nil
-        if defaults.object(forKey: "presetProgram") != nil {
+        if missingFont == nil, defaults.object(forKey: "presetProgram") != nil {
             preferred = (defaults.integer(forKey: "presetMSB"), defaults.integer(forKey: "presetLSB"), defaults.integer(forKey: "presetProgram"))
         }
         setupAudio()
-        openBank(url, preferred: preferred)
+        openBank(url, preferred: preferred, atLaunch: true)
         setupMIDI()
         startKeyboardCapture()
         startKeyPolling()
@@ -236,7 +239,7 @@ final class PianoEngine: ObservableObject {
     }
 
     // Opens a bank file (nil = built-in Apple GM), reads its preset list, loads one preset.
-    func openBank(_ url: URL?, preferred: (Int, Int, Int)? = nil) {
+    func openBank(_ url: URL?, preferred: (Int, Int, Int)? = nil, atLaunch: Bool = false) {
         isLoading = true
         loadQueue.async { [weak self] in
             guard let self = self else { return }
@@ -264,7 +267,12 @@ final class PianoEngine: ObservableObject {
                     self.statusMessage = result.message.isEmpty ? message : result.message
                     self.rememberFont(url)
                     self.sendBendRange()
-                    self.saveSelection()
+                    if atLaunch, let missing = self.missingFont {
+                        self.statusMessage = "Could not load " + URL(fileURLWithPath: missing).lastPathComponent + ": the file is missing. macPiano will try again the next time it opens."
+                    } else {
+                        self.missingFont = nil
+                        self.saveSelection()
+                    }
                 } else {
                     self.statusMessage = result.message
                 }
@@ -272,7 +280,8 @@ final class PianoEngine: ObservableObject {
         }
     }
 
-    func selectPreset(_ i: Int) {
+    // chosen: false for a program change that a MIDI keyboard sent; it doesn't replace a soundfont that is only missing.
+    func selectPreset(_ i: Int, chosen: Bool = true) {
         guard i >= 0 && i < presets.count else { return }
         let p = presets[i]
         let url = soundFontURL ?? PianoEngine.appleGM
@@ -287,7 +296,8 @@ final class PianoEngine: ObservableObject {
                     self.presetIndex = i
                     self.statusMessage = result.message
                     self.sendBendRange()
-                    self.saveSelection()
+                    if chosen { self.missingFont = nil }
+                    if self.missingFont == nil { self.saveSelection() }
                 } else {
                     self.statusMessage = result.message
                 }
