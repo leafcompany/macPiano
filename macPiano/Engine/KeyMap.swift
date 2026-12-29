@@ -131,6 +131,7 @@ final class LevelState: ObservableObject {
 }
 
 final class BendState: ObservableObject {
-    @Published var value = 0.0
+    @Published var value = 0.0    // where the slider is (see BendMotion), not exactly what sounds
+    @Published var squish = 0.0   // -1...1: pushed against the left or right end
 }
 

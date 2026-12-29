@@ -40,6 +40,7 @@
 		699246F021DF48D47CEC9160 /* ChordBoxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */; };
 		6B0383472BDB5FFD5C7A03BA /* UpdatesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1D8F00AF8801C216A4D073 /* UpdatesTests.swift */; };
 		6BB317739E984D22EDA2075F /* Chords.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2F2BF03F2B0620958F2073 /* Chords.swift */; };
+		6C2C9B69522D61ACF97C5169 /* PitchBendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */; };
 		7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF0832B9BAEF0980660D032 /* ScalePicker.swift */; };
 		7C5FD051ADBDAFE05965FF8E /* TransposeLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87FCFC97C990E8813B4F9A47 /* TransposeLabelTests.swift */; };
 		831A85F73E7FE53498B40D81 /* ReleaseNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86359D823B6338F1C3D04E45 /* ReleaseNotesView.swift */; };
@@ -49,6 +50,7 @@
 		8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */; };
 		88DF365D515739AE9607DCEF /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */; };
 		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
+		8D6BB0C9F8B269D8B0BE182C /* PitchBend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */; };
 		95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */; };
 		97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BC8D36BE1E69ABDFF75E9DB /* ContentView.swift */; };
 		9C3DB20EEB5869D5620E5B71 /* AboutWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */; };
@@ -123,6 +125,8 @@
 		87FCFC97C990E8813B4F9A47 /* TransposeLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransposeLabelTests.swift; sourceTree = "<group>"; };
 		8E97542B1FC1691949819548 /* KeyInputPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicy.swift; sourceTree = "<group>"; };
 		964321DD10EC2165657C219E /* InstrumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentPicker.swift; sourceTree = "<group>"; };
+		97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBend.swift; sourceTree = "<group>"; };
+		9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBendTests.swift; sourceTree = "<group>"; };
 		9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatency.swift; sourceTree = "<group>"; };
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
 		9F80134F908573070C037ED4 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
@@ -188,6 +192,7 @@
 				B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */,
 				62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */,
 				E7A828413F3A746DCFED973C /* PianoEngine.swift */,
+				97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */,
 				65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
 				214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */,
@@ -305,6 +310,7 @@
 				9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */,
 				3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */,
 				B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */,
+				9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */,
 				F9E1C13C0011748240A10801 /* ReleaseNotesTests.swift */,
 				692D67E4B8A7E08D9049B962 /* ScalesTests.swift */,
 				1AA12AF1575DF3705B1E53C6 /* ScrollOctaveTests.swift */,
@@ -477,6 +483,7 @@
 				3C1284414C997B8F566E651B /* PedalSwitch.swift in Sources */,
 				67471D1B8608F1ED4798D016 /* PianoEngine.swift in Sources */,
 				2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */,
+				8D6BB0C9F8B269D8B0BE182C /* PitchBend.swift in Sources */,
 				88DF365D515739AE9607DCEF /* ReleaseNotes.swift in Sources */,
 				831A85F73E7FE53498B40D81 /* ReleaseNotesView.swift in Sources */,
 				7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */,
@@ -509,6 +516,7 @@
 				842F4129C9CFA115C22C5116 /* KeyboardTypeTests.swift in Sources */,
 				388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */,
 				2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */,
+				6C2C9B69522D61ACF97C5169 /* PitchBendTests.swift in Sources */,
 				54EAEEC5EB24BFE77C8755A6 /* ReleaseNotesTests.swift in Sources */,
 				C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */,
 				05B1143FDE2487CC31C69AD9 /* ScrollOctaveTests.swift in Sources */,

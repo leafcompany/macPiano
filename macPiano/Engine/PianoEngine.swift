@@ -50,8 +50,11 @@ final class PianoEngine: ObservableObject {
     @Published private(set) var pedal = PedalState() {
         didSet {
             guard pedal.isDown != oldValue.isDown else { return }
-            if !pedal.isDown { noteState.chord.pedalUp() }
-            sampler.sendController(64, withValue: pedal.isDown ? 127 : 0, onChannel: 0)
+            if !pedal.isDown {
+                noteState.chord.pedalUp()
+                pedalRinging = [false, false]
+            }
+            samplers.forEach { $0.sendController(64, withValue: pedal.isDown ? 127 : 0, onChannel: 0) }
         }
     }
     var sustainOn: Bool { pedal.isDown }
@@ -72,14 +75,15 @@ final class PianoEngine: ObservableObject {
     @Published var midiDevices: [MIDIInputInfo] = []
     let settings = AppSettings()
     private var cancellables = Set<AnyCancellable>()
-    private var sounding: [Int: Int] = [:]
+    private var sounding: [Int: (pitch: Int, lane: Int)] = [:]
+    private var pedalRinging = [false, false]   // lanes with notes that only the pedal keeps sounding
     private var menuTracking = false
 
     let bend = BendState()
     private(set) var soundFontURL: URL? = nil
 
     private let engine = AVAudioEngine()
-    private let sampler = AVAudioUnitSampler()
+    private let samplers = [AVAudioUnitSampler(), AVAudioUnitSampler()]   // the same sound twice, see BendLanes; the samples are shared in memory
     private let loadQueue = DispatchQueue(label: "macpiano.soundfont", qos: .userInitiated)
     private var heldKeys: [UInt16: Int] = [:]
     private var downKeys = Set<UInt16>()
@@ -93,8 +97,10 @@ final class PianoEngine: ObservableObject {
     private var mouseMonitor: Any?
     private var mouseDownInApp = false   // a mouse button went down in macPiano while it owned the keyboard, and is still held
     private var bendTimer: Timer?
-    private var bendTarget: Double?
-    private var lastRawBend = 8192
+    private var lanes = BendLanes()
+    private var bendMotion = BendMotion()
+    private var bendStepped: TimeInterval = 0
+    private var lastRawBend = [8192, 8192]
     private var missingFont: String?   // the saved soundfont wasn't there at launch: its choice stays saved until another one is made
     private var midiClient = MIDIClientRef()
     private var midiPort = MIDIPortRef()
@@ -190,8 +196,10 @@ final class PianoEngine: ObservableObject {
     // MARK: Audio
 
     private func setupAudio() {
-        engine.attach(sampler)
-        engine.connect(sampler, to: engine.mainMixerNode, format: nil)
+        for sampler in samplers {
+            engine.attach(sampler)
+            engine.connect(sampler, to: engine.mainMixerNode, format: nil)
+        }
         engine.mainMixerNode.outputVolume = Float(volume)
         startEngine()
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
@@ -229,7 +237,9 @@ final class PianoEngine: ObservableObject {
         var lastError = ""
         for (n, a) in attempts.enumerated() {
             do {
-                try sampler.loadSoundBankInstrument(at: url, program: UInt8(p.program), bankMSB: UInt8(a.0), bankLSB: UInt8(a.1))
+                for sampler in samplers {
+                    try sampler.loadSoundBankInstrument(at: url, program: UInt8(p.program), bankMSB: UInt8(a.0), bankLSB: UInt8(a.1))
+                }
                 return (true, n == 0 ? "" : "Loaded using a fallback bank mapping")
             } catch {
                 lastError = error.localizedDescription
@@ -315,7 +325,7 @@ final class PianoEngine: ObservableObject {
         if match == nil {
             match = presets.firstIndex(where: { $0.program == n })
         }
-        if let m = match { selectPreset(m) }
+        if let m = match { selectPreset(m, chosen: false) }
     }
 
     private func saveSelection() {
@@ -527,12 +537,15 @@ final class PianoEngine: ObservableObject {
         // Every source (keys, mouse, touch, MIDI) ends up here, so the harpsichord lock covers them all.
         let vel = VelocityPolicy.effective(requested: v ?? velocity, locked: levels.velocityLocked)
         if let old = sounding[note] {
-            sampler.stopNote(UInt8(old), onChannel: 0)
+            samplers[old.lane].stopNote(UInt8(old.pitch), onChannel: 0)
+            if pedal.isDown { pedalRinging[old.lane] = true }
         }
         let s = note + settings.transpose
         if s >= 0 && s <= 127 {
-            sampler.startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
-            sounding[note] = s
+            let lane = lanes.laneForNote(ringing: ringingLanes)
+            sendBends()   // a lane that was still bent is in tune before the note starts
+            samplers[lane].startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
+            sounding[note] = (s, lane)
             noteState.chord.noteOn(note, pitch: s, pedalDown: pedal.isDown, locked: pedal.locked, now: ProcessInfo.processInfo.systemUptime)
         }
         activeNotes.insert(note)
@@ -541,7 +554,8 @@ final class PianoEngine: ObservableObject {
     func noteOff(_ note: Int) {
         guard note >= 0 && note <= 127 else { return }
         if let s = sounding.removeValue(forKey: note) {
-            sampler.stopNote(UInt8(s), onChannel: 0)
+            samplers[s.lane].stopNote(UInt8(s.pitch), onChannel: 0)
+            if pedal.isDown { pedalRinging[s.lane] = true }
         }
         noteState.chord.noteOff(note, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
         activeNotes.remove(note)
@@ -578,18 +592,18 @@ final class PianoEngine: ObservableObject {
 
     func panic(keepLock: Bool = false) {
         for s in sounding.values {
-            sampler.stopNote(UInt8(s), onChannel: 0)
+            samplers[s.lane].stopNote(UInt8(s.pitch), onChannel: 0)
         }
         sounding.removeAll()
+        pedalRinging = [false, false]
         activeNotes.removeAll()
         noteState.chord.clear()
         heldKeys.removeAll()
         mouseNote = nil
         _ = touchNotes.clear()
         pedal = PedalState(locked: keepLock && pedal.locked)   // releases every source; Reset Input also unlocks
-        bendTarget = nil
-        applyBend(0)
-        sampler.sendController(123, withValue: 0, onChannel: 0)
+        steerBend(0)
+        samplers.forEach { $0.sendController(123, withValue: 0, onChannel: 0) }
     }
 
     func shiftOctave(_ delta: Int) {
@@ -638,61 +652,83 @@ final class PianoEngine: ObservableObject {
 
     // Standard MIDI RPN 0 (pitch bend sensitivity)
     private func sendBendRange() {
-        sampler.sendController(101, withValue: 0, onChannel: 0)
-        sampler.sendController(100, withValue: 0, onChannel: 0)
-        sampler.sendController(6, withValue: UInt8(bendRange), onChannel: 0)
-        sampler.sendController(38, withValue: 0, onChannel: 0)
-        sampler.sendController(101, withValue: 127, onChannel: 0)
-        sampler.sendController(100, withValue: 127, onChannel: 0)
-        sampler.globalTuning = Float(1200.0 * log2(settings.a4 / 440.0))
+        samplers.forEach { $0.sendController(101, withValue: 0, onChannel: 0) }
+        samplers.forEach { $0.sendController(100, withValue: 0, onChannel: 0) }
+        samplers.forEach { $0.sendController(6, withValue: UInt8(bendRange), onChannel: 0) }
+        samplers.forEach { $0.sendController(38, withValue: 0, onChannel: 0) }
+        samplers.forEach { $0.sendController(101, withValue: 127, onChannel: 0) }
+        samplers.forEach { $0.sendController(100, withValue: 127, onChannel: 0) }
+        samplers.forEach { $0.globalTuning = Float(1200.0 * log2(settings.a4 / 440.0)) }
+        lastRawBend = [-1, -1]   // also runs after an instrument change: the new sound gets the bend of this moment
+        sendBends()
     }
 
-    private func applyRawBend(_ raw: Int) {
-        let r = max(0, min(16383, raw))
-        if r == lastRawBend { return }
-        lastRawBend = r
-        bend.value = r >= 8192 ? Double(r - 8192) / 8191.0 : Double(r - 8192) / 8192.0
-        sampler.sendPitchBend(UInt16(r), onChannel: 0)
+    // Lanes with notes that are held or kept by the pedal.
+    private var ringingLanes: [Bool] {
+        return [0, 1].map { lane in pedalRinging[lane] || sounding.values.contains { $0.lane == lane } }
     }
 
-    private func applyBend(_ v: Double) {
-        let c = max(-1.0, min(1.0, v))
-        let raw = c >= 0 ? 8192 + Int((c * 8191).rounded()) : 8192 + Int((c * 8192).rounded())
-        applyRawBend(raw)
+    // Sends each lane's bend to its sampler, only when it changed.
+    private func sendBends() {
+        for (i, v) in lanes.values.enumerated() {
+            let raw = 8192 + Int((v * (v >= 0 ? 8191 : 8192)).rounded())
+            if raw == lastRawBend[i] { continue }
+            lastRawBend[i] = raw
+            samplers[i].sendPitchBend(UInt16(raw), onChannel: 0)
+        }
     }
 
-    // direct control (the bend slider)
-    func setBend(_ v: Double) {
-        bendTarget = nil
-        applyBend(v)
+    // MIDI wheel, slider while it is dragged, Reset Input: every note and the slider follow exactly.
+    private func steerBend(_ v: Double) {
+        lanes.steer(max(-1, min(1, v)), ringing: ringingLanes)
+        sendBends()
+        bendTimer?.invalidate()
+        bendTimer = nil
+        bendMotion.jump(to: lanes.value)
+        showBend()
     }
 
-    // smooth ramp to a target (keys 1 / 2, slider release)
+    func setBend(_ v: Double) { steerBend(v) }
+
+    // Keys 1 / 2, and the slider when the mouse lets go: the pitch glides (see BendCurve). 0 = let go. Letting go of one bend
+    // key resets the bend although the other one is still held; that is the owner's choice.
     func setBendTarget(_ t: Double) {
-        bendTarget = t
+        let now = ProcessInfo.processInfo.systemUptime
+        if t == 0 {
+            lanes.release(speed: 60 * max(0.35, settings.bendSpeed * 3.0), now: now)
+        } else {
+            lanes.bend(to: t, speed: 60 * settings.bendSpeed, ringing: ringingLanes, now: now)
+        }
+        sendBends()
         if bendTimer == nil {
-            let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in self?.stepBend() }
+            bendStepped = now
+            let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.stepBend() }
             RunLoop.main.add(timer, forMode: .common)
             bendTimer = timer
         }
     }
 
     private func stepBend() {
-        guard let target = bendTarget else {
-            bendTimer?.invalidate()
-            bendTimer = nil
-            return
-        }
-        let current = bend.value
-        let step = target == 0 ? max(0.35, settings.bendSpeed * 3.0) : settings.bendSpeed
-        if abs(target - current) <= step {
-            bendTarget = nil
-            applyBend(target)
-            bendTimer?.invalidate()
-            bendTimer = nil
+        let now = ProcessInfo.processInfo.systemUptime
+        lanes.step(now)
+        sendBends()
+        var settled = true
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            bendMotion.jump(to: lanes.value)
         } else {
-            applyBend(current + (target > current ? step : -step))
+            settled = bendMotion.step(toward: lanes.value, seconds: now - bendStepped)
         }
+        bendStepped = now
+        showBend()
+        if settled && !lanes.isMoving {
+            bendTimer?.invalidate()
+            bendTimer = nil
+        }
+    }
+
+    private func showBend() {
+        if bend.value != bendMotion.slider { bend.value = bendMotion.slider }
+        if bend.squish != bendMotion.squish { bend.squish = bendMotion.squish }
     }
 
     // MARK: Computer keyboard
@@ -969,15 +1005,15 @@ final class PianoEngine: ObservableObject {
         case 0x80:
             noteOff(Int(d1))
         case 0xE0:
-            bendTarget = nil
-            applyRawBend(Int(d1) | (Int(d2) << 7))
+            let raw = Int(d1) | (Int(d2) << 7)
+            steerBend(raw >= 8192 ? Double(raw - 8192) / 8191.0 : Double(raw - 8192) / 8192.0)
         case 0xB0:
             if d1 == 64 {
                 pedal.midi = d2 >= 64
             } else if d1 == 123 || d1 == 120 {
                 panic()
             } else {
-                sampler.sendController(d1, withValue: d2, onChannel: 0)
+                samplers.forEach { $0.sendController(d1, withValue: d2, onChannel: 0) }
             }
         case 0xC0:
             selectProgramNumber(Int(d1))
