@@ -692,11 +692,16 @@ final class PianoEngine: ObservableObject {
 
     func setBend(_ v: Double) { steerBend(v) }
 
-    // Keys 1 / 2, and the slider when the mouse lets go: the pitch glides (see BendCurve). 0 = let go. Letting go of one bend
-    // key resets the bend although the other one is still held; that is the owner's choice.
-    func setBendTarget(_ t: Double) {
+    // Only the keys that are held now count, not their order: 1 = down, 2 = up, both = the middle, none = let go.
+    private func bendKeysChanged() {
+        let down = downKeys.contains(KeyMap.bendDown), up = downKeys.contains(KeyMap.bendUp)
+        setBendTarget((up ? 1 : 0) - (down ? 1 : 0), held: down || up)
+    }
+
+    // Keys 1 / 2, and the slider when the mouse lets go: the pitch glides (see BendCurve). Not held = let go.
+    func setBendTarget(_ t: Double, held: Bool = false) {
         let now = ProcessInfo.processInfo.systemUptime
-        if t == 0 {
+        if !held {
             lanes.release(speed: 60 * max(0.35, settings.bendSpeed * 3.0), now: now)
         } else {
             lanes.bend(to: t, speed: 60 * settings.bendSpeed, ringing: ringingLanes, now: now)
@@ -931,10 +936,8 @@ final class PianoEngine: ObservableObject {
             changeVelocity(-settings.velocityStep)
         case KeyMap.velocityUp:
             changeVelocity(settings.velocityStep)
-        case KeyMap.bendDown:
-            setBendTarget(-1)
-        case KeyMap.bendUp:
-            setBendTarget(1)
+        case KeyMap.bendDown, KeyMap.bendUp:
+            bendKeysChanged()
         case KeyMap.sustain, KeyMap.sustainAlt:
             pedal.setSpace(true)
         default:
@@ -954,7 +957,7 @@ final class PianoEngine: ObservableObject {
         case KeyMap.sustain, KeyMap.sustainAlt:
             pedal.setSpace(false)
         case KeyMap.bendDown, KeyMap.bendUp:
-            setBendTarget(0)
+            bendKeysChanged()
         default:
             break
         }

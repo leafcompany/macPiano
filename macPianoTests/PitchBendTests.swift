@@ -167,4 +167,56 @@ final class PitchBendTests: XCTestCase {
             XCTAssertEqual(steps[i], (steps[i - 1] + steps[i + 1]) / 2, accuracy: 0.0015)   // stepping with the sound gives 0.0022
         }
     }
+
+    // Only the bend keys that are held count, in any order: both = the middle, and after an overlap the one still held wins.
+    @MainActor func testBothBendKeys() {
+        let piano = PianoEngine()
+        let one = KeyMap.bendDown, two = KeyMap.bendUp
+        func settles(_ target: Double, line: UInt = #line) {
+            let end = Date(timeIntervalSinceNow: 3)
+            var steady = 0
+            while steady < 4 && Date() < end {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.03))
+                steady = piano.bend.value == target ? steady + 1 : 0
+            }
+            XCTAssertEqual(piano.bend.value, target, line: line)
+        }
+        for (first, second, a, b) in [(one, two, -1.0, 1.0), (two, one, 1.0, -1.0)] {
+            piano.handleKeyDown(first); settles(a)
+            piano.handleKeyDown(second); settles(0)      // both
+            piano.handleKeyUp(first); settles(b)         // the other one is still held
+            piano.handleKeyDown(first); settles(0)
+            piano.handleKeyUp(second); settles(a)
+            piano.handleKeyUp(first); settles(0)
+            piano.handleKeyDown(first); piano.handleKeyDown(second); piano.handleKeyUp(first)   // a tiny overlap
+            settles(b)
+            piano.handleKeyUp(second); settles(0)
+        }
+        for _ in 0..<5 {                                 // fast 1-2-1-2 with overlaps, and key repeat
+            piano.handleKeyDown(one); piano.handleKeyDown(one); piano.handleKeyUp(two)
+            piano.handleKeyDown(two); piano.handleKeyDown(two); piano.handleKeyUp(one)
+        }
+        settles(1)
+        piano.handleKeyDown(one); settles(0)
+        piano.releaseComputerKeys(); settles(0)          // the window lost the keyboard with both held
+        piano.handleKeyDown(one); settles(-1)            // nothing is left over from before
+        piano.releaseComputerKeys(); settles(0)
+    }
+
+    // Notes that ring glide along through the middle to the other side, and back when both keys are up.
+    func testThroughTheMiddleToTheOtherSide() {
+        var lanes = BendLanes()
+        lanes.bend(to: -1, speed: 10, ringing: [true, false], now: 0)
+        lanes.step(1)
+        lanes.bend(to: 0, speed: 10, ringing: [true, false], now: 1)
+        lanes.step(2)
+        XCTAssertEqual(lanes.value, 0)
+        XCTAssertEqual(lanes.laneForNote(ringing: [true, false]), 1)
+        lanes.bend(to: 1, speed: 10, ringing: [true, true], now: 2)
+        lanes.step(3)
+        XCTAssertEqual(lanes.values, [1, 1])
+        lanes.release(speed: 10, now: 3)
+        lanes.step(4)
+        XCTAssertEqual(lanes.values, [0, 0])
+    }
 }
