@@ -12,8 +12,9 @@ struct BendControl: View {
             })
             .frame(minWidth: 130, idealWidth: 190, maxWidth: 240)
             .frame(height: 24)
-            // At an end the whole native slider stretches a little and gets flatter (its thumb can't be changed on its own).
-            .scaleEffect(x: 1 + 0.015 * abs(bend.squish), y: 1 - 0.16 * abs(bend.squish), anchor: bend.squish < 0 ? .trailing : .leading)
+            // At an end the whole native slider stretches a little (its thumb can't be changed on its own). Never flatter: that
+            // looked like the top and bottom of the thumb were cut off.
+            .scaleEffect(x: 1 + 0.015 * abs(bend.squish), y: 1, anchor: bend.squish < 0 ? .trailing : .leading)
             .accessibilityLabel("Pitch bend")
             .accessibilityValue(String(format: "%+.1f semitones", bend.value * Double(piano.bendRange)))
         }

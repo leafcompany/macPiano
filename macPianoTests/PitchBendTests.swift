@@ -125,4 +125,16 @@ final class PitchBendTests: XCTestCase {
         XCTAssertEqual(m.position, 0)
         print("SLIDER squish \(up.squish), settles \(up.settled ?? -1) s; back past the middle \(back.low), settles \(back.settled ?? -1) s")
     }
+
+    func testBendSpeedSections() {
+        XCTAssertEqual(BendSpeed.sections.count, 7)
+        XCTAssertEqual(BendSpeed.sections[0], 0.04, accuracy: 1e-9)
+        XCTAssertEqual(BendSpeed.sections[BendSpeed.sections.count - 1], 0.207, accuracy: 1e-9)
+        XCTAssertEqual(BendSpeed.section(0.2070056818181818), 6)   // the owner's own setting becomes the fastest
+        XCTAssertEqual(BendSpeed.section(0.3), 6)                  // the old maximum too
+        XCTAssertEqual(BendSpeed.section(0.12), 4)                 // the old default is a section too
+        XCTAssertEqual(BendSpeed.standard, 0.12, accuracy: 0.0005)
+        XCTAssertEqual(BendSpeed.section(0), 0)
+        for v in BendSpeed.sections { XCTAssertEqual(BendSpeed.nearest(v), v) }
+    }
 }

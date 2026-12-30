@@ -19,7 +19,7 @@ final class AppSettings: ObservableObject {
     // Keyboard and pedal
     @Published var defaultVelocity = 100 { didSet { d.set(defaultVelocity, forKey: "s.defaultVelocity") } }
     @Published var velocityStep = 10 { didSet { d.set(velocityStep, forKey: "s.velocityStep") } }
-    @Published var bendSpeed = 0.12 { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
+    @Published var bendSpeed = BendSpeed.standard { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
     @Published var sustainKey = 0 { didSet { d.set(sustainKey, forKey: "s.sustainKey") } }
     @Published var octaveRange = 4 { didSet { d.set(octaveRange, forKey: "s.octaveRange") } }
     @Published var keyboardRange = KeyboardRange.default.rawValue { didSet { d.set(keyboardRange, forKey: "s.keyboardRange") } }   // KeyboardRange: 0 = 112 keys + extra (default), 1 = 88 keys + extra
@@ -56,7 +56,7 @@ final class AppSettings: ObservableObject {
         let u = UserDefaults.standard
         if let v = u.object(forKey: "s.defaultVelocity") as? Int { defaultVelocity = v }
         if let v = u.object(forKey: "s.velocityStep") as? Int { velocityStep = v }
-        if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = v }
+        if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = BendSpeed.nearest(v) }
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
         if let v = u.object(forKey: "s.keyboardRange") as? Int, KeyboardRange(rawValue: v) != nil { keyboardRange = v }
@@ -194,7 +194,7 @@ struct SettingsView: View {
                 Text("Applies to the slider, the 1 / 2 keys and a MIDI pitch wheel.")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Slider(value: $settings.bendSpeed, in: 0.04...0.3) {
+                Slider(value: Binding(get: { Double(BendSpeed.section(settings.bendSpeed)) }, set: { settings.bendSpeed = BendSpeed.sections[min(6, max(0, Int($0.rounded())))] }), in: 0...6, step: 1) {
                     Text("Bend speed (1 / 2)")
                 } minimumValueLabel: {
                     Text("Slow")

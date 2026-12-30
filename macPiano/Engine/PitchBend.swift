@@ -1,5 +1,19 @@
 import Foundation
 
+// The seven bend speeds in Settings. Each one is about 1.3 times as fast as the one before, so every step sounds like the same
+// change. A full bend takes 417, 317, 241, 183, 139, 106 or 81 ms. The fastest is the owner's choice: above it there is hardly
+// a difference.
+enum BendSpeed {
+    static let sections = (0...6).map { 0.04 * pow(0.207 / 0.04, Double($0) / 6) }
+    static let standard = sections[4]
+
+    static func section(_ speed: Double) -> Int {
+        let v = log(max(speed, 0.001))
+        return sections.indices.min { abs(log(sections[$0]) - v) < abs(log(sections[$1]) - v) } ?? 4
+    }
+    static func nearest(_ speed: Double) -> Double { sections[section(speed)] }
+}
+
 // One glide of the pitch: soft start, faster in the middle, slows down before it arrives (the owner's curve). It ends exactly
 // on the target and never goes past it.
 struct BendCurve: Equatable {
