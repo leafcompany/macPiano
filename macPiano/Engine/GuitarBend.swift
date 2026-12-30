@@ -22,21 +22,14 @@ enum BendStyle: Int, CaseIterable {
         case .natural: return "Slides like a blues slide guitar."
         }
     }
-    // nil = the linear bend, without anything from this file.
-    func guitar(isGuitar: Bool) -> GuitarStyle? {
+    // nil = the linear bend, without anything from this file. automatic: what AutomaticBend picked for the sound.
+    func guitar(automatic: GuitarStyle?) -> GuitarStyle? {
         switch self {
-        case .automatic: return isGuitar ? .rock : nil
+        case .automatic: return automatic
         case .linear: return nil
         case .string: return .rock
         case .natural: return .slide
         }
-    }
-
-    // Apple GM: General MIDI programs 25 to 32 (index 24...31, bank 0x79); in any soundfont a name with "guitar" in it.
-    // Basses are not guitars here. Guitar Fret Noise is a sound effect.
-    static func isGuitar(name: String, program: Int, msb: Int, builtIn: Bool) -> Bool {
-        if builtIn && msb == 0x79 { return (24...31).contains(program) }
-        return name.range(of: "guitar", options: .caseInsensitive) != nil && name.range(of: "fret noise", options: .caseInsensitive) == nil
     }
 }
 

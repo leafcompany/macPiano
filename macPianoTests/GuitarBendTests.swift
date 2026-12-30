@@ -118,18 +118,25 @@ final class GuitarBendTests: XCTestCase {
     func testStyleForEachSound() {
         XCTAssertEqual(BendStyle.allCases.map(\.rawValue), [0, 1, 2, 3])          // saved numbers: never change them
         XCTAssertEqual(BendStyle.allCases.map(\.title), ["Automatic", "Linear Bend", "String Bend", "Natural Bend"])
-        XCTAssertEqual(BendStyle.automatic.guitar(isGuitar: true), .rock)
-        XCTAssertNil(BendStyle.automatic.guitar(isGuitar: false))
-        for guitar in [true, false] {
-            XCTAssertNil(BendStyle.linear.guitar(isGuitar: guitar))
-            XCTAssertEqual(BendStyle.string.guitar(isGuitar: guitar), .rock)
-            XCTAssertEqual(BendStyle.natural.guitar(isGuitar: guitar), .slide)
+        for automatic in [GuitarStyle.rock, .slide, nil] {
+            XCTAssertEqual(BendStyle.automatic.guitar(automatic: automatic), automatic)
+            XCTAssertNil(BendStyle.linear.guitar(automatic: automatic))
+            XCTAssertEqual(BendStyle.string.guitar(automatic: automatic), .rock)
+            XCTAssertEqual(BendStyle.natural.guitar(automatic: automatic), .slide)
         }
-        let gm = PianoEngine.appleGMPresets.filter { $0.msb == 0x79 && BendStyle.isGuitar(name: $0.name, program: $0.program, msb: $0.msb, builtIn: true) }
-        XCTAssertEqual(Set(gm.map(\.program)), Set(24...31))
-        XCTAssertTrue(BendStyle.isGuitar(name: "Clean GUITAR 2", program: 3, msb: 0, builtIn: false))
-        for name in ["Fingered Bass", "Grand Piano", "Guitar Fret Noise"] {
-            XCTAssertFalse(BendStyle.isGuitar(name: name, program: 27, msb: 0, builtIn: false), name)
+    }
+
+    // Another instrument, so another style, while a bend is held: letting go starts from the pitch of that moment.
+    func testStyleChangesDuringABend() {
+        for (before, after) in [(GuitarStyle.rock, nil), (.slide, .rock), (nil, .slide)] as [(GuitarStyle?, GuitarStyle?)] {
+            var l = BendLanes()
+            l.bend(to: 1, speed: 5, ringing: [true, false], now: 0, guitar: before.map { guitar($0) })
+            for i in 0...480 { l.step(Double(i) / 240) }
+            let held = l.value
+            l.release(speed: 5, now: 2, guitar: after.map { guitar($0) })
+            XCTAssertEqual(l.value, held, accuracy: 0.02)
+            l.step(3)
+            XCTAssertEqual(l.values, [0, 0])
         }
     }
 

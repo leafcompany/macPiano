@@ -17,6 +17,7 @@
 		17093805960E84CED0E7E928 /* KeyboardRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */; };
 		1DF03E935CC94F46E860A538 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E70FDC19C2FB24E83917F20D /* Sparkle */; };
 		1F724E4815663E596C8703CC /* AudioLatency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */; };
+		1FAE4C87D08B2EBC3D0F99AE /* AutomaticBendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E044672177A1BCFEF8384 /* AutomaticBendTests.swift */; };
 		2204411983FEBB3B4018407C /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B1C47F2114242E8EC73456 /* AboutView.swift */; };
 		2293337F0E8A436675D75009 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4A379D3D1D4784DFBCD31D1E /* Sparkle-LICENSE.txt */; };
 		2C889F63D708BA4DC4ABA450 /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */; };
@@ -70,6 +71,7 @@
 		CDE7BE2E4F06CBB0E38ABDC9 /* AboutKofi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C5A6FAA030E2E5AEEEA7B19 /* AboutKofi.swift */; };
 		D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */; };
 		D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */; };
+		D96476866475A9DE594047F2 /* AutomaticBend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E09290CAEC7C4EC1BFC07C /* AutomaticBend.swift */; };
 		DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */; };
 		DF0C9CCBCE95619989C11F63 /* AboutLeaf.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */; };
 		F1AD082C190C8FFE09817387 /* KeyboardRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */; };
@@ -118,6 +120,7 @@
 		4EF846494077D9046A865BB4 /* ChordMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemory.swift; sourceTree = "<group>"; };
 		62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteNames.swift; sourceTree = "<group>"; };
 		65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotes.swift; sourceTree = "<group>"; };
+		665E044672177A1BCFEF8384 /* AutomaticBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticBendTests.swift; sourceTree = "<group>"; };
 		692D67E4B8A7E08D9049B962 /* ScalesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalesTests.swift; sourceTree = "<group>"; };
 		6AF0832B9BAEF0980660D032 /* ScalePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScalePicker.swift; sourceTree = "<group>"; };
 		6EF5978F98CCC87909870328 /* UpdateWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateWindow.swift; sourceTree = "<group>"; };
@@ -127,6 +130,7 @@
 		86359D823B6338F1C3D04E45 /* ReleaseNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesView.swift; sourceTree = "<group>"; };
 		87FCFC97C990E8813B4F9A47 /* TransposeLabelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransposeLabelTests.swift; sourceTree = "<group>"; };
 		8E97542B1FC1691949819548 /* KeyInputPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicy.swift; sourceTree = "<group>"; };
+		93E09290CAEC7C4EC1BFC07C /* AutomaticBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomaticBend.swift; sourceTree = "<group>"; };
 		964321DD10EC2165657C219E /* InstrumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentPicker.swift; sourceTree = "<group>"; };
 		976FA007C4997173A2D261A7 /* MemoryDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDefaults.swift; sourceTree = "<group>"; };
 		97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBend.swift; sourceTree = "<group>"; };
@@ -186,6 +190,7 @@
 			isa = PBXGroup;
 			children = (
 				9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */,
+				93E09290CAEC7C4EC1BFC07C /* AutomaticBend.swift */,
 				DBEEB335F253D6855E944F45 /* BankReader.swift */,
 				4EF846494077D9046A865BB4 /* ChordMemory.swift */,
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
@@ -305,6 +310,7 @@
 			children = (
 				A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */,
 				25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */,
+				665E044672177A1BCFEF8384 /* AutomaticBendTests.swift */,
 				2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */,
 				1E1D8B89C8877F54F7356909 /* ChordBoxTests.swift */,
 				E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */,
@@ -470,6 +476,7 @@
 				2204411983FEBB3B4018407C /* AboutView.swift in Sources */,
 				9C3DB20EEB5869D5620E5B71 /* AboutWindowView.swift in Sources */,
 				1F724E4815663E596C8703CC /* AudioLatency.swift in Sources */,
+				D96476866475A9DE594047F2 /* AutomaticBend.swift in Sources */,
 				0177EBF81C8DE3AD7F5EEA11 /* BankReader.swift in Sources */,
 				38F369E599F3247575E67212 /* ChordMemory.swift in Sources */,
 				6BB317739E984D22EDA2075F /* Chords.swift in Sources */,
@@ -514,6 +521,7 @@
 			files = (
 				B9EC2BB89022C7E5BEEBC2AB /* AboutWindowTests.swift in Sources */,
 				D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */,
+				1FAE4C87D08B2EBC3D0F99AE /* AutomaticBendTests.swift in Sources */,
 				8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */,
 				699246F021DF48D47CEC9160 /* ChordBoxTests.swift in Sources */,
 				394EB143FA4F9662E928F482 /* ChordMemoryTests.swift in Sources */,

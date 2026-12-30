@@ -63,7 +63,8 @@ final class PianoEngine: ObservableObject {
         get { return noteState.active }
         set { noteState.active = newValue }
     }
-    @Published var presets: [Preset] = PianoEngine.appleGMPresets { didSet { updateVelocityLock() } }
+    @Published var presets: [Preset] = PianoEngine.appleGMPresets { didSet { updateVelocityLock(); generalMIDIBank = AutomaticBend.isGeneralMIDI(presets) } }
+    private var generalMIDIBank = true   // the loaded soundfont follows the General MIDI list (for Bend style > Automatic)
     @Published var presetIndex = 0 { didSet { updateVelocityLock() } }
     @Published var bendRange = 2
     @Published var soundFontName = "Apple GM (built in)"
@@ -657,12 +658,9 @@ final class PianoEngine: ObservableObject {
 
     // The style for the loaded sound; nil = linear.
     var guitarStyle: GuitarStyle? {
-        var guitar = false
-        if presetIndex < presets.count {
-            let p = presets[presetIndex]
-            guitar = BendStyle.isGuitar(name: p.name, program: p.program, msb: p.msb, builtIn: isBuiltInBank)
-        }
-        return settings.bendStyle.guitar(isGuitar: guitar)
+        guard settings.bendStyle == .automatic, presetIndex < presets.count else { return settings.bendStyle.guitar(automatic: nil) }
+        let pick = AutomaticBend.pick(presets[presetIndex], builtIn: isBuiltInBank, generalMIDI: generalMIDIBank)
+        return settings.bendStyle.guitar(automatic: pick.style)
     }
 
     private func guitarBend() -> GuitarBend? {
