@@ -2,8 +2,8 @@ import XCTest
 @testable import macPiano
 
 final class GuitarBendTests: XCTestCase {
-    private func guitar(_ style: GuitarStyle, section: Int = 3, touch: BendTouch = BendTouch()) -> GuitarBend {
-        GuitarBend(style: style, section: section, range: 2, touch: touch)
+    private func guitar(_ style: GuitarStyle, section: Int = 3, touch: BendTouch = BendTouch(), fades: Bool = true) -> GuitarBend {
+        GuitarBend(style: style, section: section, range: 2, touch: touch, fades: fades)
     }
     // Cents of the home lane after a bend up from a ringing note at 0, sampled 240 times a second.
     private func run(_ g: GuitarBend, seconds: Double) -> (lanes: BendLanes, cents: [Double]) {
@@ -187,6 +187,62 @@ final class GuitarBendTests: XCTestCase {
         for i in 241...600 { l.step(Double(i) / 240) }
         XCTAssertEqual(l.values, [0, 0])
         XCTAssertFalse(l.isMoving)
+    }
+
+    // Sounds that can hold a note keep their level, with keys and mouse, also after many bends; only the vibrato moves it.
+    func testNoFadeForHeldSounds() {
+        for style in GuitarStyle.allCases {
+            for mouse in [false, true] {
+                var l = BendLanes(), gains: [Double] = []
+                for i in 0..<(240 * 24) {
+                    let t = Double(i) / 240, g = guitar(style, fades: false)
+                    if i % 720 == 0 { if mouse { l.drag(to: 1, ringing: [true, false], now: t, guitar: g) } else { l.bend(to: 1, speed: 1, ringing: [true, false], now: t, guitar: g) } }
+                    if i % 720 == 600 { l.release(speed: 1, now: t, guitar: g) }
+                    l.step(t)
+                    gains.append(l.gains[0])
+                }
+                for g in gains { XCTAssertTrue((0.89...1.06).contains(g), "\(style) \(mouse) \(g)") }
+                // It never adds up: the eighth bend is as loud as the first.
+                func mean(_ bend: Int) -> Double { gains[(bend * 720 + 240)..<(bend * 720 + 600)].reduce(0, +) / 360 }
+                XCTAssertEqual(mean(7), mean(0), accuracy: 0.01)
+                for i in 1..<gains.count { XCTAssertLessThan(abs(gains[i] - gains[i - 1]), 0.01) }
+            }
+        }
+    }
+
+    // Another instrument during a held bend: no jump, the fade stops or starts from there.
+    func testFadeChangesDuringABend() {
+        for mouse in [false, true] {
+            for before in [true, false] {
+                var l = BendLanes(), gains: [Double] = []
+                let g = guitar(.rock, fades: before)
+                if mouse { l.drag(to: 1, ringing: [true, false], now: 0, guitar: g) } else { l.bend(to: 1, speed: 1, ringing: [true, false], now: 0, guitar: g) }
+                for i in 0..<1200 {
+                    if i == 480 { l.setFading(!before, now: Double(i) / 240) }
+                    l.step(Double(i) / 240)
+                    gains.append(l.gains[0])
+                }
+                for i in 1..<gains.count { XCTAssertLessThan(abs(gains[i] - gains[i - 1]), 0.01) }
+                let middle = gains[430..<480].max() ?? 0, end = gains.suffix(50).max() ?? 0
+                if before { XCTAssertEqual(end, middle, accuracy: 0.05); XCTAssertLessThan(end, 0.85) }
+                else { XCTAssertGreaterThan(middle, 0.95); XCTAssertLessThan(end, 0.8) }
+            }
+        }
+    }
+
+    // By hand or Automatic: the instrument alone decides about the fade.
+    @MainActor func testFadeInTheEngine() throws {
+        let u = UserDefaults.standard, old = u.object(forKey: BendStyle.key)
+        defer { if let old { u.set(old, forKey: BendStyle.key) } else { u.removeObject(forKey: BendStyle.key) } }
+        let piano = PianoEngine()
+        piano.presets = PianoEngine.appleGMPresets
+        for (program, fades) in [(25, true), (0, true), (65, false), (40, false), (52, false), (73, false), (19, false)] {
+            piano.presetIndex = try XCTUnwrap(piano.presets.firstIndex { $0.msb == 0x79 && $0.program == program })
+            for style in BendStyle.allCases {
+                piano.settings.bendStyle = style
+                XCTAssertEqual(piano.bendFades, fades, "\(program) \(style)")
+            }
+        }
     }
 
     func testStyleIsSaved() {

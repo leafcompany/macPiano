@@ -34,7 +34,7 @@ enum BendStyle: Int, CaseIterable {
 }
 
 // The two bends that sound like a string: instead of one smooth glide to a pitch that then stands still, the bend eases in,
-// settles, gets a vibrato and slowly loses level. All numbers were chosen by measuring rendered notes.
+// settles, gets a vibrato and, for sounds that die out by themselves (AutomaticBend.Sound.fades), slowly loses level. All numbers were chosen by measuring rendered notes.
 // rock = String Bend, slide = Natural Bend.
 enum GuitarStyle: Int, CaseIterable {
     case rock, slide
@@ -110,4 +110,5 @@ struct GuitarBend: Equatable {
     let section: Int       // bend speed
     let range: Int         // semitones
     let touch: BendTouch
+    let fades: Bool        // a held note slowly loses level
 }

@@ -24,6 +24,30 @@ final class AutomaticBendTests: XCTestCase {
         XCTAssertEqual(AutomaticBend.pick(Preset(id: 0, title: "", name: "Jazz Guitar Kit", msb: 0x78, lsb: 0, program: 26), builtIn: true, generalMIDI: true), .linear)
     }
 
+    // F = a held bend fades (plucked and struck sounds), . = it keeps its level.
+    func testFadeOfEveryAppleSound() {
+        let map = "FFFFFFFF" + "FFFFFFFF" + "........" + "FFFFFFFF" + "FFFFFF.." + ".....FFF" + "........" + "........"
+            + "........" + "........" + "........" + "........" + "........" + "FFFFF..." + "FFFFFFF." + "........"
+        XCTAssertEqual(map.count, 128)
+        for (p, letter) in zip(PianoEngine.appleGMPresets.filter { $0.msb == 0x79 }, map) {
+            XCTAssertEqual(AutomaticBend.sound(p, builtIn: true, generalMIDI: true).fades, letter == "F", p.title)
+            XCTAssertEqual(AutomaticBend.sound(p, builtIn: false, generalMIDI: true).fades, letter == "F", p.title)
+        }
+    }
+
+    func testFadeByName() {
+        let fades = ["Clean Guitar", "Lead Guitar", "Banjo", "Fingered Bass", "Slap Bs.", "Upright Bass", "Fretless Bass", "Double Bass", "Orchestral Harp",
+                     "Pizzicato Strings", "Violin Pizz", "Koto", "Grand Piano", "FM Electric Piano", "Rhodes", "Harpsichord", "Vibraphone", "12-str.Gt", "Kalimba"]
+        let holds = ["Alto Sax", "MutedTrumpet", "Bass Trombone", "French Horns", "Flute", "Bass Clarinet", "Choir Aahs", "Vox", "Violin", "Slow Strings",
+                     "Contrabass", "Double Bass Arco", "Hammond 2", "Accordion", "Harmonica", "Blues Harp", "Bagpipe", "Synth Bass 2", "Acid Bass",
+                     "Syn.Strings1", "Choir Pad", "Bass & Lead", "Voice Lead", "Bowed Vibes"]
+        for n in fades { XCTAssertEqual(AutomaticBend.sound(name: n)?.fades, true, n) }
+        for n in holds { XCTAssertEqual(AutomaticBend.sound(name: n)?.fades, false, n) }
+        let unknown = Preset(id: 0, title: "", name: "MA2_34", msb: 0x79, lsb: 0, program: 25)
+        XCTAssertFalse(AutomaticBend.sound(unknown, builtIn: false, generalMIDI: false).fades)
+        XCTAssertTrue(AutomaticBend.sound(unknown, builtIn: false, generalMIDI: true).fades)
+    }
+
     func testNames() {
         let want: [(AutomaticBend.Pick?, [String])] = [
             (.linear, ["Upright Piano KW", "Hammond 2", "Rhodes", "Wurli", "E.Piano 1", "Harpsichord", "MA5A_AHarpsi", "Stage Keys",

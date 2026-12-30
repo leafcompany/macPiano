@@ -64,7 +64,27 @@ struct BendLanes: Equatable {
     private var hold: GuitarHold?
     private var arrived: TimeInterval = 0
     private var fades: [Fade?] = [nil, nil]
-    private struct Fade: Equatable { let from: Double; let start: TimeInterval }
+    private var levels = [1.0, 1.0]               // like gains, but without the vibrato's small movement
+    private var fading = true                     // the sound dies out by itself, so a held bend slowly loses level
+    private struct Fade: Equatable {
+        let from: Double, start: TimeInterval
+        let to: Double                            // without fading: a rest of the last vibrato movement goes away
+        func level(_ t: Double, fading: Bool) -> Double {
+            fading ? max(0.4, from * pow(10, GuitarHold.fade(t) / 20)) : to + (from - to) * exp(-max(0, t) / 0.15)
+        }
+    }
+
+    // Another instrument during a held bend: the level goes on from where it is.
+    mutating func setFading(_ on: Bool, now: TimeInterval) {
+        if on == fading { return }
+        for i in 0..<2 {
+            guard let f = fades[i] else { continue }
+            let level = f.level(drag?.faded ?? (now - f.start), fading: fading)
+            fades[i] = Fade(from: level, start: now, to: fading ? level : f.to)
+        }
+        drag?.faded = 0
+        fading = on
+    }
     private var drag: Drag?
     // The slider under the mouse: the hand makes the bend, the style adds its vibrato and fade while the hand is still.
     private struct Drag: Equatable {
@@ -100,8 +120,9 @@ struct BendLanes: Equatable {
         }
         hold = nil
         curves = [nil, nil]
+        fading = guitar.fades
         unit = 1 / Double(100 * max(1, guitar.range))
-        for i in 0..<2 { fades[i] = ringing[i] ? Fade(from: gains[i], start: now) : nil }
+        for i in 0..<2 { fades[i] = ringing[i] ? Fade(from: gains[i], start: now, to: levels[i]) : nil }
         drag = Drag(hold: GuitarHold(style: guitar.style, touch: guitar.touch), start: now, last: now, position: values[home], anchor: v, still: now)
     }
 
@@ -120,7 +141,9 @@ struct BendLanes: Equatable {
         values = [v, v]
         for i in 0..<2 {
             guard let f = fades[i] else { continue }
-            gains[i] = max(0.4, f.from * pow(10, GuitarHold.fade(d.faded) / 20)) * pow(10, d.hold.swell(t, depth: abs(d.depth)) / 20)
+            let level = f.level(d.faded, fading: fading)
+            levels[i] = fading ? level : f.to
+            gains[i] = level * pow(10, d.hold.swell(t, depth: abs(d.depth)) / 20)
         }
         drag = d
         if aim == 0 && d.position == 0 && abs(d.depth) < 0.001 { reset() }   // back in the middle: nothing left to do
@@ -152,13 +175,14 @@ struct BendLanes: Equatable {
         let distance = values.map { abs(target - $0) }.max() ?? 0
         let duration = max(0.11, guitar.style.seconds(section: guitar.section) * distance) * guitar.touch.time
         unit = 1 / Double(100 * max(1, guitar.range))
+        fading = guitar.fades
         aim = target
         arrived = now + duration
         // Both keys: the middle, a plain pitch.
         hold = target == 0 ? nil : GuitarHold(style: guitar.style, touch: guitar.touch)
         let end = target + (target == 0 ? 0 : (target > 0 ? 1 : -1) * guitar.style.arrival * unit)
         curves = values.map { BendCurve(from: $0, to: end, start: now, duration: duration, style: guitar.style) }
-        for i in 0..<2 { fades[i] = target != 0 && ringing[i] ? Fade(from: gains[i], start: now) : nil }
+        for i in 0..<2 { fades[i] = target != 0 && ringing[i] ? Fade(from: gains[i], start: now, to: levels[i]) : nil }
     }
 
     mutating func release(speed: Double, now: TimeInterval, guitar: GuitarBend? = nil) {
@@ -199,7 +223,9 @@ struct BendLanes: Equatable {
             }
             for i in 0..<2 {
                 guard let f = fades[i] else { continue }
-                gains[i] = max(0.4, f.from * pow(10, GuitarHold.fade(now - f.start) / 20)) * pow(10, hold.swell(max(0, t)) / 20)
+                let level = f.level(now - f.start, fading: fading)
+                levels[i] = fading ? level : f.to
+                gains[i] = level * pow(10, hold.swell(max(0, t)) / 20)
             }
         }
         if phase == .returning && !isMoving { phase = .idle }
@@ -209,14 +235,15 @@ struct BendLanes: Equatable {
     mutating func laneForNote(ringing: [Bool], now: TimeInterval = 0) -> Int {
         let lane = pickLane(ringing: ringing)
         if !ringing[lane] {
+            levels[lane] = 1
             gains[lane] = 1                       // new notes start at their normal level
             if let h = hold, lane == home {       // the bend came first: its vibrato and fade begin with the note
                 arrived = max(arrived, now)
-                fades[lane] = Fade(from: 1, start: now)
+                fades[lane] = Fade(from: 1, start: now, to: 1)
                 hold = h
             }
             if drag != nil, lane == home {
-                fades[lane] = Fade(from: 1, start: now)
+                fades[lane] = Fade(from: 1, start: now, to: 1)
                 drag?.faded = 0
                 drag?.still = now
             }
@@ -242,9 +269,10 @@ struct BendLanes: Equatable {
     }
 
     mutating func reset() {
-        let levels = gains
+        let old = self
         self = BendLanes(home: home)
-        gains = levels                            // a ringing note doesn't get louder; the next note starts at its normal level
+        levels = old.levels
+        gains = old.gains                            // a ringing note doesn't get louder; the next note starts at its normal level
     }
     init() {}
     private init(home: Int) { self.home = home }

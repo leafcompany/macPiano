@@ -63,7 +63,7 @@ final class PianoEngine: ObservableObject {
         get { return noteState.active }
         set { noteState.active = newValue }
     }
-    @Published var presets: [Preset] = PianoEngine.appleGMPresets { didSet { updateVelocityLock(); generalMIDIBank = AutomaticBend.isGeneralMIDI(presets) } }
+    @Published var presets: [Preset] = PianoEngine.appleGMPresets { didSet { generalMIDIBank = AutomaticBend.isGeneralMIDI(presets); updateVelocityLock() } }
     private var generalMIDIBank = true   // the loaded soundfont follows the General MIDI list (for Bend style > Automatic)
     @Published var presetIndex = 0 { didSet { updateVelocityLock() } }
     @Published var bendRange = 2
@@ -525,6 +525,7 @@ final class PianoEngine: ObservableObject {
     // Harpsichord lock (see VelocityPolicy): recomputed when the preset or the experimental flag changes.
     private var flagsObserver: AnyCancellable?
     func updateVelocityLock() {
+        lanes.setFading(bendFades, now: ProcessInfo.processInfo.systemUptime)   // another instrument during a held bend
         var harpsichord = false
         if presetIndex < presets.count {
             let p = presets[presetIndex]
@@ -658,14 +659,19 @@ final class PianoEngine: ObservableObject {
 
     // The style for the loaded sound; nil = linear.
     var guitarStyle: GuitarStyle? {
-        guard settings.bendStyle == .automatic, presetIndex < presets.count else { return settings.bendStyle.guitar(automatic: nil) }
-        let pick = AutomaticBend.pick(presets[presetIndex], builtIn: isBuiltInBank, generalMIDI: generalMIDIBank)
-        return settings.bendStyle.guitar(automatic: pick.style)
+        return settings.bendStyle.guitar(automatic: bendSound?.pick.style)
     }
+
+    // What the loaded instrument is, whatever the style.
+    private var bendSound: AutomaticBend.Sound? {
+        guard presetIndex < presets.count else { return nil }
+        return AutomaticBend.sound(presets[presetIndex], builtIn: isBuiltInBank, generalMIDI: generalMIDIBank)
+    }
+    var bendFades: Bool { bendSound?.fades ?? false }
 
     private func guitarBend() -> GuitarBend? {
         guard let style = guitarStyle else { return nil }
-        return GuitarBend(style: style, section: BendSpeed.section(settings.bendSpeed), range: bendRange, touch: .random())
+        return GuitarBend(style: style, section: BendSpeed.section(settings.bendSpeed), range: bendRange, touch: .random(), fades: bendFades)
     }
 
     // Standard MIDI RPN 0 (pitch bend sensitivity)
