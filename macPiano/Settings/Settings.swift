@@ -344,6 +344,11 @@ struct SettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 if flag == .logoSymbol && flags.isOn(.logoSymbol) { LogoSymbolPicker() }
+                                if flag == .guitarBends && flags.isOn(.guitarBends) {
+                                    Picker("Style", selection: $flags.guitarStyle) {
+                                        ForEach(GuitarStyle.allCases, id: \.rawValue) { Text($0.title).tag($0) }
+                                    }
+                                }
                             }
                         }
                     } header: {

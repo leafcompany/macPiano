@@ -16,6 +16,7 @@ enum FlagCategory: String, CaseIterable {
 enum ExperimentalFlag: String, CaseIterable {
     case liquidGlassSwitches
     case logoSymbol
+    case guitarBends
     case harpsichordVelocity
     case hideMIDIStatus
 
@@ -23,13 +24,14 @@ enum ExperimentalFlag: String, CaseIterable {
     var category: FlagCategory {
         switch self {
         case .liquidGlassSwitches, .logoSymbol, .hideMIDIStatus: return .appearance
-        case .harpsichordVelocity: return .sound
+        case .guitarBends, .harpsichordVelocity: return .sound
         }
     }
     var title: String {
         switch self {
         case .liquidGlassSwitches: return "Liquid Glass Sustain & Scroll switch"
         case .logoSymbol: return "Use an SF Symbol as the logo"
+        case .guitarBends: return "Guitar bends"
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
         case .hideMIDIStatus: return "Hide MIDI status"
         }
@@ -38,6 +40,7 @@ enum ExperimentalFlag: String, CaseIterable {
         switch self {
         case .liquidGlassSwitches: return "The switch button turns into clear Liquid Glass while you press it."
         case .logoSymbol: return "Replaces the macPiano logo in the main window with an SF Symbol of your choice."
+        case .guitarBends: return "Keys 1 and 2 bend like a guitar string, with vibrato while you hold them."
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
         case .hideMIDIStatus: return "Hides the MIDI device line under the keyboard."
         }
@@ -48,7 +51,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol, .hideMIDIStatus: return true
+        case .guitarBends, .harpsichordVelocity, .logoSymbol, .hideMIDIStatus: return true
         }
     }
     var unavailableReason: String? {
@@ -67,9 +70,12 @@ final class ExperimentalFlags: ObservableObject {
     // The symbol shown by the logoSymbol flag (always a valid SF Symbol name).
     static let logoSymbolKey = "x.logoSymbolName"
     @Published private(set) var logoSymbolName: String
+    // The sound of the guitarBends flag.
+    @Published var guitarStyle: GuitarStyle { didSet { defaults.set(guitarStyle.rawValue, forKey: GuitarStyle.key) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        guitarStyle = GuitarStyle.saved(defaults)
         unlocked = defaults.bool(forKey: ExperimentalFlags.unlockedKey)
         logoSymbolName = SymbolCatalog.effective(defaults.string(forKey: ExperimentalFlags.logoSymbolKey))
         for f in ExperimentalFlag.allCases { values[f.key] = defaults.bool(forKey: f.key) }

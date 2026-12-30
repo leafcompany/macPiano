@@ -60,6 +60,7 @@
 		BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */; };
 		BEC76FCAC524F583358953E3 /* MemoryDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976FA007C4997173A2D261A7 /* MemoryDefaults.swift */; };
 		C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964321DD10EC2165657C219E /* InstrumentPicker.swift */; };
+		C27F862D8E9494C5740496DC /* GuitarBend.swift in Sources */ = {isa = PBXBuildFile; fileRef = B61585B67390BC29D6BA87B2 /* GuitarBend.swift */; };
 		C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C687D490AFB79DC541CEA1D /* TouchSupport.swift */; };
 		C4EEC4D3F7593F91651B17AD /* KeyboardType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */; };
 		C7BA65691F0F1E1A3154B1AA /* ScalesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692D67E4B8A7E08D9049B962 /* ScalesTests.swift */; };
@@ -72,6 +73,7 @@
 		DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */; };
 		DF0C9CCBCE95619989C11F63 /* AboutLeaf.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */; };
 		F1AD082C190C8FFE09817387 /* KeyboardRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */; };
+		F3AF0BC62A97FAD95EFF3BCF /* GuitarBendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984141F12D506B365E796DD0 /* GuitarBendTests.swift */; };
 		F5745AC1CE045508F86E6BB3 /* MacPianoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9324B85A40A9442A52AB97 /* MacPianoApp.swift */; };
 		F5DCC7D3A860653B30DA9116 /* Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 483061DB34863A833EBAD2FD /* Icon.icon */; };
 /* End PBXBuildFile section */
@@ -128,6 +130,7 @@
 		964321DD10EC2165657C219E /* InstrumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentPicker.swift; sourceTree = "<group>"; };
 		976FA007C4997173A2D261A7 /* MemoryDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDefaults.swift; sourceTree = "<group>"; };
 		97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBend.swift; sourceTree = "<group>"; };
+		984141F12D506B365E796DD0 /* GuitarBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuitarBendTests.swift; sourceTree = "<group>"; };
 		9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBendTests.swift; sourceTree = "<group>"; };
 		9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatency.swift; sourceTree = "<group>"; };
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
@@ -135,6 +138,7 @@
 		A61814E5E9FCAD3947AF67CE /* LogoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogoView.swift; sourceTree = "<group>"; };
 		A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowTests.swift; sourceTree = "<group>"; };
 		B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectedKeyboards.swift; sourceTree = "<group>"; };
+		B61585B67390BC29D6BA87B2 /* GuitarBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuitarBend.swift; sourceTree = "<group>"; };
 		B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PedalStateTests.swift; sourceTree = "<group>"; };
 		B9301C41198B3DD0DA384F31 /* ModeSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitch.swift; sourceTree = "<group>"; };
 		BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JISKeysTests.swift; sourceTree = "<group>"; };
@@ -187,6 +191,7 @@
 				CE2F2BF03F2B0620958F2073 /* Chords.swift */,
 				B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */,
 				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
+				B61585B67390BC29D6BA87B2 /* GuitarBend.swift */,
 				C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */,
 				3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */,
 				8E97542B1FC1691949819548 /* KeyInputPolicy.swift */,
@@ -305,6 +310,7 @@
 				E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */,
 				28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */,
 				F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */,
+				984141F12D506B365E796DD0 /* GuitarBendTests.swift */,
 				1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */,
 				BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */,
 				F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */,
@@ -471,6 +477,7 @@
 				97E102B052A2E0924B60D3B2 /* ContentView.swift in Sources */,
 				CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */,
 				BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */,
+				C27F862D8E9494C5740496DC /* GuitarBend.swift in Sources */,
 				C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */,
 				CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */,
 				D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */,
@@ -512,6 +519,7 @@
 				394EB143FA4F9662E928F482 /* ChordMemoryTests.swift in Sources */,
 				95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */,
 				458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */,
+				F3AF0BC62A97FAD95EFF3BCF /* GuitarBendTests.swift in Sources */,
 				38737AE65F83EBD72FB1F837 /* ISOKeysTests.swift in Sources */,
 				56EE63A2E17C84E63FA2D235 /* JISKeysTests.swift in Sources */,
 				01AB31B69AB73DB11B8C5ADB /* KeyInputPolicyTests.swift in Sources */,

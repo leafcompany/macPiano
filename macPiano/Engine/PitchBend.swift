@@ -20,6 +20,7 @@ struct BendCurve: Equatable {
     let to: Double
     let start: TimeInterval
     let duration: TimeInterval
+    var style: GuitarStyle? = nil                 // nil = the normal curve
 
     static func shape(_ t: Double) -> Double {
         let u = pow(min(1, max(0, t)), 1.3)       // the start is softer than the end
@@ -27,7 +28,7 @@ struct BendCurve: Equatable {
     }
     func value(at now: TimeInterval) -> Double {
         if isDone(at: now) { return to }
-        return from + (to - from) * BendCurve.shape((now - start) / duration)
+        return from + (to - from) * (style?.shape((now - start) / duration) ?? BendCurve.shape((now - start) / duration))
     }
     func isDone(at now: TimeInterval) -> Bool { duration <= 0 || now >= start + duration }
 }
@@ -48,8 +49,22 @@ struct BendLanes: Equatable {
 
     var value: Double { return values[home] }     // the bend you see
     // The same at any moment, for the slider: it is drawn when the display refreshes, not when the sound gets its next step.
-    func value(at now: TimeInterval) -> Double { return curves[home]?.value(at: now) ?? values[home] }
-    var isMoving: Bool { return curves.contains { $0 != nil } }
+    // Without the vibrato of a guitar bend.
+    func value(at now: TimeInterval) -> Double {
+        let v = curves[home].map { $0.value(at: now) } ?? (hold == nil ? values[home] : aim)
+        return min(1, max(-1, v))
+    }
+    var isGliding: Bool { return curves.contains { $0 != nil } }
+    var isMoving: Bool { return isGliding || hold != nil }
+
+    // Guitar bends (all of it unused in a normal bend)
+    private(set) var gains = [1.0, 1.0]           // level of each lane
+    private var aim = 0.0                         // where the held bend goes
+    private var unit = 0.0                        // one cent as a part of the bend range
+    private var hold: GuitarHold?
+    private var arrived: TimeInterval = 0
+    private var fades: [Fade?] = [nil, nil]
+    private struct Fade: Equatable { let from: Double; let start: TimeInterval }
 
     // ringing: which lanes have notes that are held or kept by the pedal
     private mutating func begin(_ ringing: [Bool]) {
@@ -65,19 +80,40 @@ struct BendLanes: Equatable {
     mutating func steer(_ v: Double, ringing: [Bool]) {
         if v == 0 { reset(); return }
         begin(ringing)
+        hold = nil
+        fades = [nil, nil]
         values = [v, v]
         curves = [nil, nil]
     }
 
     // speed: how much of the range per second on average (the curve changes the way, not the time)
-    mutating func bend(to target: Double, speed: Double, ringing: [Bool], now: TimeInterval) {
+    mutating func bend(to target: Double, speed: Double, ringing: [Bool], now: TimeInterval, guitar: GuitarBend? = nil) {
         begin(ringing)
-        glide(to: target, speed: speed, now: now)
+        guard let guitar else { glide(to: target, speed: speed, now: now); return }
+        step(now)
+        let distance = values.map { abs(target - $0) }.max() ?? 0
+        let duration = max(0.11, guitar.style.seconds(section: guitar.section) * distance) * guitar.touch.time
+        unit = 1 / Double(100 * max(1, guitar.range))
+        aim = target
+        arrived = now + duration
+        // Both keys: the middle, a plain pitch.
+        hold = target == 0 ? nil : GuitarHold(style: guitar.style, touch: guitar.touch)
+        let end = target + (target == 0 ? 0 : (target > 0 ? 1 : -1) * guitar.style.arrival * unit)
+        curves = values.map { BendCurve(from: $0, to: end, start: now, duration: duration, style: guitar.style) }
+        for i in 0..<2 { fades[i] = target != 0 && ringing[i] ? Fade(from: gains[i], start: now) : nil }
     }
 
-    mutating func release(speed: Double, now: TimeInterval) {
+    mutating func release(speed: Double, now: TimeInterval, guitar: GuitarBend? = nil) {
         if phase != .holding { return }
-        glide(to: 0, speed: speed, now: now)
+        if let guitar {
+            step(now)
+            let duration = guitar.style.releaseSeconds(section: guitar.section) * guitar.touch.time
+            curves = values.map { $0 == 0 ? nil : BendCurve(from: $0, to: 0, start: now, duration: duration, style: guitar.style) }
+        } else {
+            glide(to: 0, speed: speed, now: now)
+        }
+        hold = nil
+        fades = [nil, nil]                        // the level stays where it is: a ringing note never gets louder again
         phase = .returning                        // only now: before the glide nothing moves, which would count as finished
         if fresh { values[other] = 0; curves[other] = nil }
         step(now)
@@ -95,14 +131,40 @@ struct BendLanes: Equatable {
             values[i] = c.value(at: now)
             if c.isDone(at: now) { curves[i] = nil }
         }
+        if let hold {
+            let t = now - arrived
+            if t >= 0 {
+                let v = aim + (aim < 0 ? -1 : 1) * hold.cents(t) * unit
+                for i in 0..<2 where curves[i] == nil { values[i] = v }
+            }
+            for i in 0..<2 {
+                guard let f = fades[i] else { continue }
+                gains[i] = max(0.4, f.from * pow(10, GuitarHold.fade(now - f.start) / 20)) * pow(10, hold.swell(max(0, t)) / 20)
+            }
+        }
         if phase == .returning && !isMoving { phase = .idle }
     }
 
     // The lane for a new note.
-    mutating func laneForNote(ringing: [Bool]) -> Int {
+    mutating func laneForNote(ringing: [Bool], now: TimeInterval = 0) -> Int {
+        let lane = pickLane(ringing: ringing)
+        if !ringing[lane] {
+            gains[lane] = 1                       // new notes start at their normal level
+            if let h = hold, lane == home {       // the bend came first: its vibrato and fade begin with the note
+                arrived = max(arrived, now)
+                fades[lane] = Fade(from: 1, start: now)
+                hold = h
+            }
+        }
+        return lane
+    }
+
+    private mutating func pickLane(ringing: [Bool]) -> Int {
         switch phase {
         case .idle:
             if !ringing[home] && ringing[other] { home = other }
+            // After a guitar bend: rather the lane that is still at its normal level.
+            if gains[home] < 1 && (!ringing[other] || gains[other] > gains[home]) { home = other }
             return home
         case .holding:
             if !split { return home }
@@ -114,7 +176,11 @@ struct BendLanes: Equatable {
         }
     }
 
-    mutating func reset() { self = BendLanes(home: home) }
+    mutating func reset() {
+        let levels = gains
+        self = BendLanes(home: home)
+        gains = levels                            // a ringing note doesn't get louder; the next note starts at its normal level
+    }
     init() {}
     private init(home: Int) { self.home = home }
 }

@@ -98,7 +98,8 @@ final class PianoEngine: ObservableObject {
     private var mouseDownInApp = false   // a mouse button went down in macPiano while it owned the keyboard, and is still held
     private var bendTimer: Timer?
     private var bendDisplay: CADisplayLink?
-    private var lanes = BendLanes()
+    private(set) var lanes = BendLanes()
+    private var guitarBends = false   // the experimental flag
     private var bendMotion = BendMotion()
     private var bendStepped: TimeInterval = 0
     private var lastRawBend = [8192, 8192]
@@ -186,9 +187,10 @@ final class PianoEngine: ObservableObject {
         startFocusWatch()
         setupSettingsObservers()
         flagsObserver = ExperimentalFlags.shared.$values.sink { [weak self] _ in
-            DispatchQueue.main.async { self?.updateVelocityLock() }
+            DispatchQueue.main.async { self?.updateVelocityLock(); self?.updateGuitarBends() }
         }
         updateVelocityLock()
+        updateGuitarBends()
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             self?.panic(keepLock: true)   // switching apps must not drop the pedal lock
         }
@@ -543,7 +545,7 @@ final class PianoEngine: ObservableObject {
         }
         let s = note + settings.transpose
         if s >= 0 && s <= 127 {
-            let lane = lanes.laneForNote(ringing: ringingLanes)
+            let lane = lanes.laneForNote(ringing: ringingLanes, now: ProcessInfo.processInfo.systemUptime)
             sendBends()   // a lane that was still bent is in tune before the note starts
             samplers[lane].startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
             sounding[note] = (s, lane)
@@ -651,11 +653,27 @@ final class PianoEngine: ObservableObject {
         UserDefaults.standard.set(semitones, forKey: "bendRange")
     }
 
+    // Guitar bends go a few cents past the bend range, so then the samplers get one semitone more and the bends are scaled.
+    private var sentRange: Int { return bendRange + (guitarBends ? 1 : 0) }
+
+    private func updateGuitarBends() {
+        let on = ExperimentalFlags.shared.isOn(.guitarBends)
+        if on == guitarBends { return }
+        steerBend(0)
+        guitarBends = on
+        sendBendRange()
+    }
+
+    private func guitarBend() -> GuitarBend? {
+        if !guitarBends { return nil }
+        return GuitarBend(style: ExperimentalFlags.shared.guitarStyle, section: BendSpeed.section(settings.bendSpeed), range: bendRange, touch: .random())
+    }
+
     // Standard MIDI RPN 0 (pitch bend sensitivity)
     private func sendBendRange() {
         samplers.forEach { $0.sendController(101, withValue: 0, onChannel: 0) }
         samplers.forEach { $0.sendController(100, withValue: 0, onChannel: 0) }
-        samplers.forEach { $0.sendController(6, withValue: UInt8(bendRange), onChannel: 0) }
+        samplers.forEach { $0.sendController(6, withValue: UInt8(sentRange), onChannel: 0) }
         samplers.forEach { $0.sendController(38, withValue: 0, onChannel: 0) }
         samplers.forEach { $0.sendController(101, withValue: 127, onChannel: 0) }
         samplers.forEach { $0.sendController(100, withValue: 127, onChannel: 0) }
@@ -671,7 +689,9 @@ final class PianoEngine: ObservableObject {
 
     // Sends each lane's bend to its sampler, only when it changed.
     private func sendBends() {
-        for (i, v) in lanes.values.enumerated() {
+        for (i, g) in lanes.gains.enumerated() where Float(g) != samplers[i].volume { samplers[i].volume = Float(g) }
+        for (i, value) in lanes.values.enumerated() {
+            let v = guitarBends ? value * Double(bendRange) / Double(sentRange) : value
             let raw = 8192 + Int((v * (v >= 0 ? 8191 : 8192)).rounded())
             if raw == lastRawBend[i] { continue }
             lastRawBend[i] = raw
@@ -702,20 +722,20 @@ final class PianoEngine: ObservableObject {
     func setBendTarget(_ t: Double, held: Bool = false) {
         let now = ProcessInfo.processInfo.systemUptime
         if !held {
-            lanes.release(speed: 60 * max(0.35, settings.bendSpeed * 3.0), now: now)
+            lanes.release(speed: 60 * max(0.35, settings.bendSpeed * 3.0), now: now, guitar: guitarBend())
         } else {
-            lanes.bend(to: t, speed: 60 * settings.bendSpeed, ringing: ringingLanes, now: now)
+            lanes.bend(to: t, speed: 60 * settings.bendSpeed, ringing: ringingLanes, now: now, guitar: guitarBend())
         }
         sendBends()
         startBendDisplay(now)
         if bendTimer == nil {
-            let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.stepBend() }
+            let timer = Timer(timeInterval: 1.0 / (guitarBends ? 240.0 : 120.0), repeats: true) { [weak self] _ in self?.stepBend() }
             RunLoop.main.add(timer, forMode: .common)
             bendTimer = timer
         }
     }
 
-    // The sound: steady steps, 120 a second.
+    // The sound: steady steps, 120 a second (240 for the vibrato of a guitar bend).
     private func stepBend() {
         lanes.step(ProcessInfo.processInfo.systemUptime)
         sendBends()
@@ -751,7 +771,7 @@ final class PianoEngine: ObservableObject {
         }
         bendStepped = time
         showBend()
-        if settled && !lanes.isMoving { stopBendDisplay() }
+        if settled && !lanes.isGliding { stopBendDisplay() }
     }
 
     private func stopBendDisplay() {
