@@ -19,7 +19,7 @@ enum BendStyle: Int, CaseIterable {
         case .automatic: return "Picks the best bend for each sound."
         case .linear: return "Clean and steady, like a synth."
         case .string: return "Sounds like a guitar bend."
-        case .natural: return "Smooth, like someone singing."
+        case .natural: return "Slides like a blues slide guitar."
         }
     }
     // nil = the linear bend, without anything from this file.
