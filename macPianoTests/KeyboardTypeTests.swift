@@ -4,7 +4,7 @@ import AppKit
 
 // Automatic keyboard detection, the saved answers and the steps of the Identify Your Keyboard window.
 final class KeyboardTypeTests: XCTestCase {
-    private func freshDefaults() -> UserDefaults { UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)! }
+    private func freshDefaults() -> UserDefaults { MemoryDefaults() }
     // Type numbers: 1 = ANSI, 2 = ISO, 3 = JIS, anything else unknown. Sender 100 + n comes from device n.
     private func make(_ d: UserDefaults, number: Int, _ list: @escaping () -> [ConnectedKeyboard] = { [KeyboardTypeTests.a] }) -> KeyboardTypes {
         KeyboardTypes(defaults: d, number: number, list: list, deviceOfSender: { $0 > 100 ? $0 - 100 : nil }, detect: { KeyboardType(rawValue: $0) })

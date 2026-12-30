@@ -72,12 +72,19 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 S(("127.0.0.1", int(sys.argv[1])), functools.partial(H, directory=sys.argv[2])).serve_forever()' $PORT "$T/feed" &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null || true' EXIT
-for _ in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.25; done
-
 # Only processes that run from the test folder. An installer that still waits has to go too, else the next scenario goes on
 # with its update.
 pids() { ps -Ao pid,command | awk -v t="$T/" 'index($2, t) == 1 {print $1}'; }
+# Leaves no settings behind, also when something fails: 'defaults delete' only empties the file.
+cleanup() {
+  kill $SERVER 2>/dev/null || true
+  for p in $(pids); do kill "$p" 2>/dev/null || true; done; sleep 0.5
+  defaults delete $ID >/dev/null 2>&1 || true; sleep 1
+  rm -rf "$HOME/Library/Preferences/$ID.plist" "$HOME/Library/HTTPStorages/$ID" "$HOME/Library/Caches/$ID"
+}
+trap cleanup EXIT
+for _ in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$PORT/" && break; sleep 0.25; done
+
 stop() { for p in $(pids); do kill "$p" 2>/dev/null || true; done; sleep 0.5; rm -rf "$HOME/Library/Caches/$ID"; }
 
 feed() {        # dmg key
@@ -136,4 +143,3 @@ for s in ${@:-good changed wrongkey betaoff final missingfeed diskimage silent s
   if [ "$s" = changed ]; then mv "$T/feed/original.dmg" "$T/feed/macPiano.dmg"; fi
   if [ "$s" = diskimage ]; then hdiutil detach "$T/mounted" -force -quiet 2>/dev/null || true; fi
 done
-defaults delete $ID >/dev/null 2>&1 || true

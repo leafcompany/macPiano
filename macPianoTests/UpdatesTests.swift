@@ -52,15 +52,13 @@ final class UpdatesTests: XCTestCase {
     }
 
     func testBetaPreferenceDefaultsFollowTheRunningBuild() {
-        let d = UserDefaults(suiteName: "macPianoTests.beta")!
-        d.removePersistentDomain(forName: "macPianoTests.beta")
+        let d = MemoryDefaults()
         XCTAssertTrue(BetaPreference.isOn(defaults: d, runningIsPrerelease: true))    // RC build: on until the user decides
         XCTAssertFalse(BetaPreference.isOn(defaults: d, runningIsPrerelease: false))  // final build: off
         BetaPreference.set(false, defaults: d)                                        // the user's choice sticks
         XCTAssertFalse(BetaPreference.isOn(defaults: d, runningIsPrerelease: true))
         BetaPreference.set(true, defaults: d)
         XCTAssertTrue(BetaPreference.isOn(defaults: d, runningIsPrerelease: false))
-        d.removePersistentDomain(forName: "macPianoTests.beta")
     }
 
     func testChannelsFollowTheBetaChoice() {
@@ -99,9 +97,7 @@ final class UpdatesTests: XCTestCase {
     }
 
     func testUpdateFrequency() throws {
-        let d = try XCTUnwrap(UserDefaults(suiteName: "macPianoTests.updateFrequency"))
-        defer { d.removePersistentDomain(forName: "macPianoTests.updateFrequency") }
-        d.removePersistentDomain(forName: "macPianoTests.updateFrequency")
+        let d = MemoryDefaults()
         XCTAssertEqual(UpdateFrequency.saved(defaults: d), .onOpen)
         for f in UpdateFrequency.allCases { f.save(defaults: d); XCTAssertEqual(UpdateFrequency.saved(defaults: d), f) }
         d.set(9, forKey: UpdateFrequency.key)
@@ -126,10 +122,7 @@ final class UpdatesTests: XCTestCase {
 
     // A check without internet isn't saved, so the next one stays due.
     func testOnlyAWorkingCheckIsSaved() throws {
-        let name = "macPiano.tests.lastcheck"
-        let d = try XCTUnwrap(UserDefaults(suiteName: name))
-        defer { d.removePersistentDomain(forName: name) }
-        d.removePersistentDomain(forName: name)
+        let d = MemoryDefaults()
         d.set(Date(), forKey: "SULastCheckTime")                 // what Sparkle saves, also when it fails
         XCTAssertNil(UpdateFrequency.lastCheck(defaults: d))
         XCTAssertTrue(UpdateFrequency.daily.isDue(last: UpdateFrequency.lastCheck(defaults: d), atLaunch: false))

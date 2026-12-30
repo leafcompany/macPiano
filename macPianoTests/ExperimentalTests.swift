@@ -2,12 +2,7 @@ import XCTest
 @testable import macPiano
 
 final class ExperimentalTests: XCTestCase {
-    private func freshDefaults() -> UserDefaults {
-        let name = "macPianoTests." + UUID().uuidString
-        let d = UserDefaults(suiteName: name)!
-        d.removePersistentDomain(forName: name)
-        return d
-    }
+    private func freshDefaults() -> UserDefaults { MemoryDefaults() }
 
     func testFlagsDefaultOff() {
         let f = ExperimentalFlags(defaults: freshDefaults())

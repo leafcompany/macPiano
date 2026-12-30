@@ -55,7 +55,7 @@ final class JISKeysTests: XCTestCase {
 
     @MainActor func testEngine() {
         let piano = PianoEngine()
-        let keyboards = KeyboardTypes(defaults: UserDefaults(suiteName: "macPianoTests." + UUID().uuidString)!, number: 92)
+        let keyboards = KeyboardTypes(defaults: MemoryDefaults(), number: 92)
         piano.keyboards = keyboards
         let saved = (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode, piano.settings.transpose)
         let savedOctave = piano.octaveShift
