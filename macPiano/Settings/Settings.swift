@@ -20,6 +20,7 @@ final class AppSettings: ObservableObject {
     @Published var defaultVelocity = 100 { didSet { d.set(defaultVelocity, forKey: "s.defaultVelocity") } }
     @Published var velocityStep = 10 { didSet { d.set(velocityStep, forKey: "s.velocityStep") } }
     @Published var bendSpeed = BendSpeed.standard { didSet { d.set(bendSpeed, forKey: "s.bendSpeed") } }
+    @Published var bendStyle = BendStyle.automatic { didSet { d.set(bendStyle.rawValue, forKey: BendStyle.key) } }
     @Published var sustainKey = 0 { didSet { d.set(sustainKey, forKey: "s.sustainKey") } }
     @Published var octaveRange = 4 { didSet { d.set(octaveRange, forKey: "s.octaveRange") } }
     @Published var keyboardRange = KeyboardRange.default.rawValue { didSet { d.set(keyboardRange, forKey: "s.keyboardRange") } }   // KeyboardRange: 0 = 112 keys + extra (default), 1 = 88 keys + extra
@@ -57,6 +58,8 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.defaultVelocity") as? Int { defaultVelocity = v }
         if let v = u.object(forKey: "s.velocityStep") as? Int { velocityStep = v }
         if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = BendSpeed.nearest(v) }
+        if let v = u.object(forKey: BendStyle.key) as? Int { bendStyle = BendStyle(rawValue: v) ?? .automatic }
+        ["x.guitarBends", "x.guitarBendStyle"].forEach { u.removeObject(forKey: $0) }   // the experimental switch of build 349
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
         if let v = u.object(forKey: "s.keyboardRange") as? Int, KeyboardRange(rawValue: v) != nil { keyboardRange = v }
@@ -201,6 +204,7 @@ struct SettingsView: View {
                 } maximumValueLabel: {
                     Text("Fast")
                 }
+                BendStylePicker(style: $settings.bendStyle)
             }
             Section("Sustain pedal") {
                 Picker("Sustain key", selection: $settings.sustainKey) {
@@ -344,11 +348,6 @@ struct SettingsView: View {
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                                 if flag == .logoSymbol && flags.isOn(.logoSymbol) { LogoSymbolPicker() }
-                                if flag == .guitarBends && flags.isOn(.guitarBends) {
-                                    Picker("Style", selection: $flags.guitarStyle) {
-                                        ForEach(GuitarStyle.allCases, id: \.rawValue) { Text($0.title).tag($0) }
-                                    }
-                                }
                             }
                         }
                     } header: {
@@ -442,5 +441,24 @@ private struct KeyboardNameButton: View {
     private func save() {
         if let id = editing { keyboards.rename(id, to: text) }
         editing = nil
+    }
+}
+
+// Every style with its description, so you can compare them without opening a menu.
+struct BendStylePicker: View {
+    @Binding var style: BendStyle
+
+    var body: some View {
+        Picker("Bend style", selection: $style) {
+            ForEach(BendStyle.allCases, id: \.rawValue) { s in
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(s.title).fontWeight(.semibold)
+                    Text(s.summary).font(.caption).foregroundColor(.secondary)
+                }
+                .padding(.bottom, 4)
+                .tag(s)
+            }
+        }
+        .pickerStyle(.radioGroup)
     }
 }

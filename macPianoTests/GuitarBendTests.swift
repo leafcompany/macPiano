@@ -115,48 +115,116 @@ final class GuitarBendTests: XCTestCase {
         XCTAssertFalse(l.isMoving)
     }
 
-    func testStyleIsSaved() {
-        let d = MemoryDefaults()
-        let f = ExperimentalFlags(defaults: d)
-        XCTAssertFalse(f.isOn(.guitarBends))
-        XCTAssertEqual(f.guitarStyle, .rock)
-        f.guitarStyle = .slide
-        f.set(.guitarBends, true)
-        XCTAssertEqual(ExperimentalFlags(defaults: d).guitarStyle, .slide)
-        XCTAssertTrue(ExperimentalFlags(defaults: d).isOn(.guitarBends))
+    func testStyleForEachSound() {
+        XCTAssertEqual(BendStyle.allCases.map(\.rawValue), [0, 1, 2, 3])          // saved numbers: never change them
+        XCTAssertEqual(BendStyle.allCases.map(\.title), ["Automatic", "Linear Bend", "String Bend", "Natural Bend"])
+        XCTAssertEqual(BendStyle.automatic.guitar(isGuitar: true), .rock)
+        XCTAssertNil(BendStyle.automatic.guitar(isGuitar: false))
+        for guitar in [true, false] {
+            XCTAssertNil(BendStyle.linear.guitar(isGuitar: guitar))
+            XCTAssertEqual(BendStyle.string.guitar(isGuitar: guitar), .rock)
+            XCTAssertEqual(BendStyle.natural.guitar(isGuitar: guitar), .slide)
+        }
+        let gm = PianoEngine.appleGMPresets.filter { $0.msb == 0x79 && BendStyle.isGuitar(name: $0.name, program: $0.program, msb: $0.msb, builtIn: true) }
+        XCTAssertEqual(Set(gm.map(\.program)), Set(24...31))
+        XCTAssertTrue(BendStyle.isGuitar(name: "Clean GUITAR 2", program: 3, msb: 0, builtIn: false))
+        for name in ["Fingered Bass", "Grand Piano", "Guitar Fret Noise"] {
+            XCTAssertFalse(BendStyle.isGuitar(name: name, program: 27, msb: 0, builtIn: false), name)
+        }
     }
 
-    // The whole engine: on = vibrato while the key is held, everything stops at the release, off = the normal bend.
-    @MainActor func testEngine() {
-        let flags = ExperimentalFlags.shared, u = UserDefaults.standard
-        let old = u.object(forKey: ExperimentalFlag.guitarBends.key) as? Bool
-        defer {
-            flags.set(.guitarBends, old ?? false)
-            if old == nil { u.removeObject(forKey: ExperimentalFlag.guitarBends.key) }
+    // The mouse: the pitch follows the hand, the vibrato and the fade only come while it is still, nothing jumps.
+    func testMouseDrag() throws {
+        for (style, side) in [(GuitarStyle.rock, 1.0), (.slide, 1.0), (.rock, -1.0)] {
+            var l = BendLanes(), cents: [Double] = [], gains: [Double] = []
+            func run(_ from: Double, _ to: Double, _ hand: ((Double) -> Double)?) {
+                for i in Int(from * 240)..<Int(to * 240) {
+                    let t = Double(i) / 240
+                    if let hand, i % 4 == 0 { l.drag(to: side * hand((t - from) / (to - from)), ringing: [true, false], now: t, guitar: guitar(style)) }
+                    l.step(t)
+                    cents.append(side * l.value * 200)
+                    gains.append(l.gains[0])
+                }
+            }
+            run(0, 0.5) { $0 }
+            XCTAssertEqual(try XCTUnwrap(cents.last), 192, accuracy: 6)            // 20 ms behind the hand, no vibrato yet
+            XCTAssertEqual(try XCTUnwrap(gains.last), 1, accuracy: 0.02)
+            run(0.5, 2.5, nil)
+            let still = cents.suffix(240)
+            XCTAssertGreaterThan(try XCTUnwrap(still.max()) - XCTUnwrap(still.min()), 30)
+            XCTAssertLessThan(l.gains[0], 0.85)
+            XCTAssertEqual(l.value(at: 2.5), side * 29 / 30, accuracy: 0.001)       // the thumb stays with the hand
+            run(2.5, 3.5) { 1 - 0.5 * $0 }
+            let moving = cents.suffix(24)
+            for i in 1..<moving.count { XCTAssertLessThanOrEqual(Array(moving)[i], Array(moving)[i - 1] + 0.3) }
+            run(3.5, 4.5, nil)
+            XCTAssertTrue(l.isMoving)
+            // From the mouse to a key and back.
+            l.bend(to: side, speed: 1, ringing: [true, false], now: 4.5, guitar: guitar(style))
+            run(4.5, 5.5, nil)
+            run(5.5, 6) { 1 - 0.7 * $0 }
+            l.release(speed: 1, now: 6, guitar: guitar(style))
+            run(6, 6.5, nil)
+            XCTAssertEqual(l.values, [0, 0])
+            XCTAssertFalse(l.isMoving)
+            for i in 1..<cents.count { XCTAssertLessThan(abs(cents[i] - cents[i - 1]), 9, "\(style) \(i)") }
+            for i in 1..<gains.count { XCTAssertLessThan(abs(gains[i] - gains[i - 1]), 0.01, "\(style) \(i)") }
         }
+    }
+
+    func testMouseBackInTheMiddleIsDone() {
+        var l = BendLanes()
+        l.drag(to: 0.5, ringing: [true, false], now: 0, guitar: guitar(.slide))
+        for i in 1...240 { l.step(Double(i) / 240) }
+        l.drag(to: 0, ringing: [true, false], now: 1, guitar: guitar(.slide))
+        for i in 241...600 { l.step(Double(i) / 240) }
+        XCTAssertEqual(l.values, [0, 0])
+        XCTAssertFalse(l.isMoving)
+    }
+
+    func testStyleIsSaved() {
+        let u = UserDefaults.standard, old = u.object(forKey: BendStyle.key)
+        defer { if let old { u.set(old, forKey: BendStyle.key) } else { u.removeObject(forKey: BendStyle.key) } }
+        u.removeObject(forKey: BendStyle.key)
+        XCTAssertEqual(AppSettings().bendStyle, .automatic)
+        AppSettings().bendStyle = .natural
+        XCTAssertEqual(AppSettings().bendStyle, .natural)
+        XCTAssertEqual(u.integer(forKey: BendStyle.key), 3)
+        u.set(99, forKey: BendStyle.key)
+        XCTAssertEqual(AppSettings().bendStyle, .automatic)
+    }
+
+    // The whole engine, keys and mouse: a style brings vibrato and everything stops at the release; linear stays linear.
+    @MainActor func testEngine() {
+        let u = UserDefaults.standard, old = u.object(forKey: BendStyle.key)
+        defer { if let old { u.set(old, forKey: BendStyle.key) } else { u.removeObject(forKey: BendStyle.key) } }
         func wait(_ s: Double) { RunLoop.main.run(until: Date(timeIntervalSinceNow: s)) }
-        flags.set(.guitarBends, false)
         let piano = PianoEngine()
-        flags.set(.guitarBends, true)
-        wait(0.1)
-        piano.handleKeyDown(KeyMap.bendUp)
-        wait(1.6)
-        var seen: [Double] = []
-        for _ in 0..<20 { wait(0.02); seen.append(piano.lanes.value) }
-        XCTAssertGreaterThan((seen.max() ?? 0) - (seen.min() ?? 0), 0.05)
-        XCTAssertEqual(piano.bend.value, 1)
-        piano.releaseComputerKeys()
-        wait(0.6)
-        XCTAssertEqual(piano.lanes.values, [0, 0])
-        XCTAssertFalse(piano.lanes.isMoving)
-        XCTAssertEqual(piano.bend.value, 0)
-        flags.set(.guitarBends, false)
-        wait(0.1)
-        piano.handleKeyDown(KeyMap.bendUp)
-        wait(0.8)
-        XCTAssertEqual(piano.lanes.value, 1)
-        XCTAssertFalse(piano.lanes.isMoving)
-        piano.releaseComputerKeys()
-        wait(0.3)
+        let bends: [(start: () -> Void, end: () -> Void)] = [
+            ({ piano.handleKeyDown(KeyMap.bendUp) }, { piano.releaseComputerKeys() }),
+            ({ piano.setBend(0.5); piano.setBend(1) }, { piano.setBendTarget(0) }),
+        ]
+        for style in [BendStyle.string, .natural, .linear] {
+            piano.settings.bendStyle = style
+            for b in bends {
+                b.start()
+                wait(1.2)
+                var seen: [Double] = []
+                for _ in 0..<20 { wait(0.02); seen.append(piano.lanes.value) }
+                let width = (seen.max() ?? 0) - (seen.min() ?? 0)
+                if style == .linear {
+                    XCTAssertEqual(width, 0)
+                    XCTAssertFalse(piano.lanes.isMoving)
+                } else {
+                    XCTAssertGreaterThan(width, 0.05)
+                }
+                XCTAssertEqual(piano.bend.value, 1)
+                b.end()
+                wait(0.6)
+                XCTAssertEqual(piano.lanes.values, [0, 0])
+                XCTAssertFalse(piano.lanes.isMoving)
+                XCTAssertEqual(piano.bend.value, 0)
+            }
+        }
     }
 }

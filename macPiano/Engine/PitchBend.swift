@@ -51,11 +51,11 @@ struct BendLanes: Equatable {
     // The same at any moment, for the slider: it is drawn when the display refreshes, not when the sound gets its next step.
     // Without the vibrato of a guitar bend.
     func value(at now: TimeInterval) -> Double {
-        let v = curves[home].map { $0.value(at: now) } ?? (hold == nil ? values[home] : aim)
+        let v = curves[home].map { $0.value(at: now) } ?? (hold == nil && drag == nil ? values[home] : aim)
         return min(1, max(-1, v))
     }
     var isGliding: Bool { return curves.contains { $0 != nil } }
-    var isMoving: Bool { return isGliding || hold != nil }
+    var isMoving: Bool { return isGliding || hold != nil || drag != nil }
 
     // Guitar bends (all of it unused in a normal bend)
     private(set) var gains = [1.0, 1.0]           // level of each lane
@@ -65,6 +65,18 @@ struct BendLanes: Equatable {
     private var arrived: TimeInterval = 0
     private var fades: [Fade?] = [nil, nil]
     private struct Fade: Equatable { let from: Double; let start: TimeInterval }
+    private var drag: Drag?
+    // The slider under the mouse: the hand makes the bend, the style adds its vibrato and fade while the hand is still.
+    private struct Drag: Equatable {
+        let hold: GuitarHold
+        let start: TimeInterval
+        var last: TimeInterval
+        var position: Double                      // follows the mouse 20 ms behind, so its steps can't be heard
+        var anchor: Double                        // where the hand was last seen moving, and when
+        var still: TimeInterval
+        var depth = 0.0                           // of the vibrato; negative in a bend down
+        var faded = 0.0                           // seconds of fading so far
+    }
 
     // ringing: which lanes have notes that are held or kept by the pedal
     private mutating func begin(_ ringing: [Bool]) {
@@ -76,11 +88,50 @@ struct BendLanes: Equatable {
         phase = .holding
     }
 
-    // Slider and MIDI wheel: every note follows directly.
+    // The slider in a guitar style: the pitch goes where the mouse is.
+    mutating func drag(to v: Double, ringing: [Bool], now: TimeInterval, guitar: GuitarBend) {
+        begin(ringing)
+        step(now)
+        aim = v
+        if var d = drag {
+            if abs(v - d.anchor) > 0.02 { d.anchor = v; d.still = now }
+            drag = d
+            return
+        }
+        hold = nil
+        curves = [nil, nil]
+        unit = 1 / Double(100 * max(1, guitar.range))
+        for i in 0..<2 { fades[i] = ringing[i] ? Fade(from: gains[i], start: now) : nil }
+        drag = Drag(hold: GuitarHold(style: guitar.style, touch: guitar.touch), start: now, last: now, position: values[home], anchor: v, still: now)
+    }
+
+    private mutating func stepDrag(_ now: TimeInterval) {
+        guard var d = drag else { return }
+        let dt = max(0, now - d.last)
+        d.last = now
+        d.position += (aim - d.position) * (1 - exp(-dt / 0.02))
+        if abs(d.position - aim) < 1e-5 { d.position = aim }
+        // Full vibrato from one semitone on, less in a smaller bend.
+        let wanted = d.hold.amount(now - d.still) * max(-1, min(1, aim / (100 * unit)))
+        d.depth += (wanted - d.depth) * (1 - exp(-dt / 0.05))
+        d.faded += dt * min(1, abs(d.depth))
+        let t = now - d.start
+        let v = d.position + d.hold.vibrato(t, depth: d.depth) * unit
+        values = [v, v]
+        for i in 0..<2 {
+            guard let f = fades[i] else { continue }
+            gains[i] = max(0.4, f.from * pow(10, GuitarHold.fade(d.faded) / 20)) * pow(10, d.hold.swell(t, depth: abs(d.depth)) / 20)
+        }
+        drag = d
+        if aim == 0 && d.position == 0 && abs(d.depth) < 0.001 { reset() }   // back in the middle: nothing left to do
+    }
+
+    // MIDI wheel, and the slider in a linear bend: every note follows directly.
     mutating func steer(_ v: Double, ringing: [Bool]) {
         if v == 0 { reset(); return }
         begin(ringing)
         hold = nil
+        drag = nil
         fades = [nil, nil]
         values = [v, v]
         curves = [nil, nil]
@@ -89,8 +140,15 @@ struct BendLanes: Equatable {
     // speed: how much of the range per second on average (the curve changes the way, not the time)
     mutating func bend(to target: Double, speed: Double, ringing: [Bool], now: TimeInterval, guitar: GuitarBend? = nil) {
         begin(ringing)
-        guard let guitar else { glide(to: target, speed: speed, now: now); return }
+        guard let guitar else {
+            step(now)
+            hold = nil
+            drag = nil
+            glide(to: target, speed: speed, now: now)
+            return
+        }
         step(now)
+        drag = nil
         let distance = values.map { abs(target - $0) }.max() ?? 0
         let duration = max(0.11, guitar.style.seconds(section: guitar.section) * distance) * guitar.touch.time
         unit = 1 / Double(100 * max(1, guitar.range))
@@ -113,6 +171,7 @@ struct BendLanes: Equatable {
             glide(to: 0, speed: speed, now: now)
         }
         hold = nil
+        drag = nil
         fades = [nil, nil]                        // the level stays where it is: a ringing note never gets louder again
         phase = .returning                        // only now: before the glide nothing moves, which would count as finished
         if fresh { values[other] = 0; curves[other] = nil }
@@ -131,6 +190,7 @@ struct BendLanes: Equatable {
             values[i] = c.value(at: now)
             if c.isDone(at: now) { curves[i] = nil }
         }
+        stepDrag(now)
         if let hold {
             let t = now - arrived
             if t >= 0 {
@@ -154,6 +214,11 @@ struct BendLanes: Equatable {
                 arrived = max(arrived, now)
                 fades[lane] = Fade(from: 1, start: now)
                 hold = h
+            }
+            if drag != nil, lane == home {
+                fades[lane] = Fade(from: 1, start: now)
+                drag?.faded = 0
+                drag?.still = now
             }
         }
         return lane

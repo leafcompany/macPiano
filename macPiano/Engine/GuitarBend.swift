@@ -1,13 +1,50 @@
 import Foundation
 
-// The experimental "Guitar bends": instead of one smooth glide to a pitch that then stands still, the bend eases in like a
-// string, settles, gets a vibrato and slowly loses level. All numbers were chosen by measuring rendered notes.
+// Settings > Keyboard > Bend style. The number is saved, never the name, so a name can change here without breaking anything.
+enum BendStyle: Int, CaseIterable {
+    case automatic, linear, string, natural
+
+    static let key = "s.bendStyle"
+
+    var title: String {
+        switch self {
+        case .automatic: return "Automatic"
+        case .linear: return "Linear Bend"
+        case .string: return "String Bend"
+        case .natural: return "Natural Bend"
+        }
+    }
+    var summary: String {
+        switch self {
+        case .automatic: return "Picks the best bend for each sound."
+        case .linear: return "Clean and steady, like a synth."
+        case .string: return "Sounds like a guitar bend."
+        case .natural: return "Smooth, like someone singing."
+        }
+    }
+    // nil = the linear bend, without anything from this file.
+    func guitar(isGuitar: Bool) -> GuitarStyle? {
+        switch self {
+        case .automatic: return isGuitar ? .rock : nil
+        case .linear: return nil
+        case .string: return .rock
+        case .natural: return .slide
+        }
+    }
+
+    // Apple GM: General MIDI programs 25 to 32 (index 24...31, bank 0x79); in any soundfont a name with "guitar" in it.
+    // Basses are not guitars here. Guitar Fret Noise is a sound effect.
+    static func isGuitar(name: String, program: Int, msb: Int, builtIn: Bool) -> Bool {
+        if builtIn && msb == 0x79 { return (24...31).contains(program) }
+        return name.range(of: "guitar", options: .caseInsensitive) != nil && name.range(of: "fret noise", options: .caseInsensitive) == nil
+    }
+}
+
+// The two bends that sound like a string: instead of one smooth glide to a pitch that then stands still, the bend eases in,
+// settles, gets a vibrato and slowly loses level. All numbers were chosen by measuring rendered notes.
+// rock = String Bend, slide = Natural Bend.
 enum GuitarStyle: Int, CaseIterable {
     case rock, slide
-
-    static let key = "x.guitarBendStyle"
-    static func saved(_ defaults: UserDefaults) -> GuitarStyle { GuitarStyle(rawValue: defaults.integer(forKey: key)) ?? .rock }
-    var title: String { self == .rock ? "Rock bend" : "Blues slide" }
 
     // The way of a bend: 0...1 for time and distance.
     func shape(_ t: Double) -> Double {
@@ -58,15 +95,17 @@ struct GuitarHold: Equatable {
         let v = max(0, t - style.vibratoDelay), slow = 2 * Double.pi * 0.37, start = 2 * Double.pi * touch.rate
         return 2 * .pi * style.vibratoRate * (v + 0.04 / slow * (cos(start) - cos(slow * v + start)))
     }
-    func vibrato(_ t: Double) -> Double {
+    // depth: nil = as it grows by itself (keys); the mouse has its own.
+    func vibrato(_ t: Double, depth: Double? = nil) -> Double {
+        let depth = depth ?? amount(t)
         switch style {
-        case .rock: return -19 * amount(t) * (1 - cos(phase(t)))
-        case .slide: return 25 * amount(t) * sin(phase(t))
+        case .rock: return -19 * depth * (1 - cos(phase(t)))
+        case .slide: return 25 * depth * sin(phase(t))
         }
     }
     func cents(_ t: Double) -> Double { settle(t) + vibrato(t) }
     // The small change of level that goes with the vibrato, in decibels.
-    func swell(_ t: Double) -> Double { 0.35 * amount(t) * (style == .rock ? (cos(phase(t)) - 1) : sin(phase(t))) }
+    func swell(_ t: Double, depth: Double? = nil) -> Double { 0.35 * (depth ?? amount(t)) * (style == .rock ? (cos(phase(t)) - 1) : sin(phase(t))) }
 
     // How a held note fades, in decibels: a string does, the looped samples of a soundfont often don't.
     static func fade(_ t: Double) -> Double { -5 * (1 - exp(-max(0, t) / 1.6)) }
