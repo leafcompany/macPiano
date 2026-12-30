@@ -97,6 +97,7 @@ final class PianoEngine: ObservableObject {
     private var mouseMonitor: Any?
     private var mouseDownInApp = false   // a mouse button went down in macPiano while it owned the keyboard, and is still held
     private var bendTimer: Timer?
+    private var bendDisplay: CADisplayLink?
     private var lanes = BendLanes()
     private var bendMotion = BendMotion()
     private var bendStepped: TimeInterval = 0
@@ -684,6 +685,7 @@ final class PianoEngine: ObservableObject {
         sendBends()
         bendTimer?.invalidate()
         bendTimer = nil
+        stopBendDisplay()
         bendMotion.jump(to: lanes.value)
         showBend()
     }
@@ -700,30 +702,56 @@ final class PianoEngine: ObservableObject {
             lanes.bend(to: t, speed: 60 * settings.bendSpeed, ringing: ringingLanes, now: now)
         }
         sendBends()
+        startBendDisplay(now)
         if bendTimer == nil {
-            bendStepped = now
             let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in self?.stepBend() }
             RunLoop.main.add(timer, forMode: .common)
             bendTimer = timer
         }
     }
 
+    // The sound: steady steps, 120 a second.
     private func stepBend() {
-        let now = ProcessInfo.processInfo.systemUptime
-        lanes.step(now)
+        lanes.step(ProcessInfo.processInfo.systemUptime)
         sendBends()
-        var settled = true
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            bendMotion.jump(to: lanes.value)
-        } else {
-            settled = bendMotion.step(toward: lanes.value, seconds: now - bendStepped)
-        }
-        bendStepped = now
-        showBend()
-        if settled && !lanes.isMoving {
+        if !lanes.isMoving {
             bendTimer?.invalidate()
             bendTimer = nil
         }
+    }
+
+    // The slider: one step for each frame of the display, for the time that frame is shown. With the sound's timer it moved
+    // unevenly (22 pixels, 7, 22, 7...), which looked like a low frame rate in slow bends.
+    private func startBendDisplay(_ now: TimeInterval) {
+        if bendDisplay != nil { return }
+        bendStepped = now
+        let target = DisplayTarget { [weak self] in self?.stepBendDisplay($0) }
+        guard let link = (NSApp?.mainWindow?.screen ?? NSScreen.main)?.displayLink(target: target, selector: #selector(DisplayTarget.step)) else {
+            bendMotion.jump(to: lanes.value(at: .greatestFiniteMagnitude))   // no display: nothing to animate
+            showBend()
+            return
+        }
+        link.add(to: .main, forMode: .common)
+        bendDisplay = link
+    }
+
+    private func stepBendDisplay(_ shown: TimeInterval) {
+        let time = max(shown, bendStepped)
+        let target = lanes.value(at: time)
+        var settled = true
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            bendMotion.jump(to: target)
+        } else {
+            settled = bendMotion.step(toward: target, seconds: time - bendStepped)
+        }
+        bendStepped = time
+        showBend()
+        if settled && !lanes.isMoving { stopBendDisplay() }
+    }
+
+    private func stopBendDisplay() {
+        bendDisplay?.invalidate()
+        bendDisplay = nil
     }
 
     private func showBend() {
@@ -1023,3 +1051,9 @@ final class PianoEngine: ObservableObject {
     }
 }
 
+// CADisplayLink keeps its target alive, so it gets this and not the engine.
+private final class DisplayTarget: NSObject {
+    private let action: (TimeInterval) -> Void
+    init(_ action: @escaping (TimeInterval) -> Void) { self.action = action }
+    @objc func step(_ link: CADisplayLink) { action(link.targetTimestamp) }
+}

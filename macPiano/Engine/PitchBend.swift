@@ -1,10 +1,9 @@
 import Foundation
 
-// The seven bend speeds in Settings. Each one is about 1.3 times as fast as the one before, so every step sounds like the same
-// change. A full bend takes 417, 317, 241, 183, 139, 106 or 81 ms. The fastest is the owner's choice: above it there is hardly
-// a difference.
+// The eight bend speeds in Settings. The first seven are each about 1.3 times as fast as the one before, so every step sounds
+// like the same change: a full bend takes 417, 317, 241, 183, 139, 106 or 81 ms. The last one is almost instant (20 ms).
 enum BendSpeed {
-    static let sections = (0...6).map { 0.04 * pow(0.207 / 0.04, Double($0) / 6) }
+    static let sections = (0...6).map { 0.04 * pow(0.207 / 0.04, Double($0) / 6) } + [1 / (60 * 0.02)]
     static let standard = sections[4]
 
     static func section(_ speed: Double) -> Int {
@@ -48,6 +47,8 @@ struct BendLanes: Equatable {
     private var other: Int { return 1 - home }
 
     var value: Double { return values[home] }     // the bend you see
+    // The same at any moment, for the slider: it is drawn when the display refreshes, not when the sound gets its next step.
+    func value(at now: TimeInterval) -> Double { return curves[home]?.value(at: now) ?? values[home] }
     var isMoving: Bool { return curves.contains { $0 != nil } }
 
     // ringing: which lanes have notes that are held or kept by the pedal

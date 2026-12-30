@@ -127,14 +127,44 @@ final class PitchBendTests: XCTestCase {
     }
 
     func testBendSpeedSections() {
-        XCTAssertEqual(BendSpeed.sections.count, 7)
+        XCTAssertEqual(BendSpeed.sections.count, 8)
         XCTAssertEqual(BendSpeed.sections[0], 0.04, accuracy: 1e-9)
-        XCTAssertEqual(BendSpeed.sections[BendSpeed.sections.count - 1], 0.207, accuracy: 1e-9)
+        XCTAssertEqual(BendSpeed.sections[6], 0.207, accuracy: 1e-9)
+        XCTAssertEqual(1 / (60 * BendSpeed.sections[7]), 0.02, accuracy: 1e-9)   // almost instant
+        XCTAssertEqual(BendSpeed.sections, BendSpeed.sections.sorted())
         XCTAssertEqual(BendSpeed.section(0.2070056818181818), 6)   // the owner's own setting becomes the fastest
         XCTAssertEqual(BendSpeed.section(0.3), 6)                  // the old maximum too
         XCTAssertEqual(BendSpeed.section(0.12), 4)                 // the old default is a section too
         XCTAssertEqual(BendSpeed.standard, 0.12, accuracy: 0.0005)
         XCTAssertEqual(BendSpeed.section(0), 0)
         for v in BendSpeed.sections { XCTAssertEqual(BendSpeed.nearest(v), v) }
+    }
+
+    // The slider reads the curve at the time of each frame, also between two steps of the sound.
+    func testValueBetweenSteps() {
+        var lanes = BendLanes()
+        lanes.bend(to: 1, speed: 2.4, ringing: [true, false], now: 10)
+        lanes.step(10.1)
+        XCTAssertGreaterThan(lanes.value(at: 10.105), lanes.value)
+        XCTAssertEqual(lanes.value(at: 10.1), lanes.value, accuracy: 1e-9)
+        XCTAssertEqual(lanes.value(at: 20), 1)
+        lanes.step(20)
+        XCTAssertEqual(lanes.value(at: 21), 1)
+    }
+
+    // Uneven steps of the sound must not make the slider uneven: in the slowest bend it follows the curve frame by frame.
+    func testSliderIsEvenWhenTheSoundsStepsAreNot() {
+        var lanes = BendLanes(), motion = BendMotion(), last = 0.0, steps: [Double] = []
+        lanes.bend(to: 1, speed: 60 * BendSpeed.sections[0], ringing: [true, false], now: 0)
+        for frame in 1...24 {
+            let t = Double(frame) / 60
+            lanes.step(t - (frame % 2 == 0 ? 0.002 : 0.012))      // the latest step of the sound: 2 or 12 ms ago
+            _ = motion.step(toward: lanes.value(at: t), seconds: 1.0 / 60)
+            steps.append(motion.slider - last)
+            last = motion.slider
+        }
+        for i in 1..<steps.count - 1 {                              // no frame sticks out from the ones beside it
+            XCTAssertEqual(steps[i], (steps[i - 1] + steps[i + 1]) / 2, accuracy: 0.0015)   // stepping with the sound gives 0.0022
+        }
     }
 }
