@@ -197,6 +197,7 @@ struct SettingsView: View {
                 Text("Applies to the slider, the 1 / 2 keys and a MIDI pitch wheel.")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                BendStylePicker(style: $settings.bendStyle)
                 Slider(value: Binding(get: { Double(BendSpeed.section(settings.bendSpeed)) }, set: { settings.bendSpeed = BendSpeed.sections[min(7, max(0, Int($0.rounded())))] }), in: 0...7, step: 1) {
                     Text("Bend speed (1 / 2)")
                 } minimumValueLabel: {
@@ -204,7 +205,6 @@ struct SettingsView: View {
                 } maximumValueLabel: {
                     Text("Fast")
                 }
-                BendStylePicker(style: $settings.bendStyle)
             }
             Section("Sustain pedal") {
                 Picker("Sustain key", selection: $settings.sustainKey) {
