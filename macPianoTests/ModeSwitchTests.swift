@@ -79,4 +79,24 @@ final class ModeSwitchTests: XCTestCase {
         u.set(KeyLetters.touchOnly.rawValue, forKey: "s.keyLetters")
         XCTAssertEqual(AppSettings().keyLetters, KeyLetters.touchOnly.rawValue)
     }
+
+    // MARK: before macOS 27
+
+    func testTouchModeExistsFromMacOS27On() {
+        for v in [15, 26] {
+            XCTAssertFalse(TouchMode.isSupported(macOS: v))
+            XCTAssertFalse(TouchMode.isOn(saved: true, macOS: v), "a saved Touch Mode counts as off")
+        }
+        XCTAssertTrue(TouchMode.isSupported(macOS: 27))
+        XCTAssertTrue(TouchMode.isOn(saved: true, macOS: 27))
+        XCTAssertFalse(TouchMode.isOn(saved: false, macOS: 27))
+    }
+
+    // On macOS 15 and 26 a click with a saved Touch Mode must not ask or switch: that would erase the saved choice.
+    func testTheMouseNeverErasesASavedTouchModeBeforeMacOS27() {
+        for policy in ModeSwitchPolicy.allCases {
+            XCTAssertEqual(ModeSwitch.action(policy: policy, event: .mouseUsed, touchMode: TouchMode.isOn(saved: true, macOS: 26),
+                                             touchPrompt: 1, askedThisLaunch: false), .none)
+        }
+    }
 }

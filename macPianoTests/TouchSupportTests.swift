@@ -113,7 +113,8 @@ final class TouchSupportTests: XCTestCase {
     }
 
     // Letters, label and visible keys must agree: after an octave change the view reveals the base C.
-    @MainActor func testOctaveLabelFollowsTheVisibleKeys() {
+    @MainActor func testOctaveLabelFollowsTheVisibleKeys() throws {
+        try XCTSkipUnless(TouchMode.isSupported(), "Touch Mode needs macOS 27")
         let piano = PianoEngine()
         // Settings are saved to UserDefaults: put the owner's values back afterwards.
         let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange)
@@ -143,7 +144,8 @@ final class TouchSupportTests: XCTestCase {
 
     // Mouse Mode after a Touch Mode round trip must be identical to never having entered Touch Mode:
     // same octave label, base, displayed range and computer-key letters (chromatic and with a scale), and Z / X still work.
-    @MainActor func testMouseModeAfterTouchModeRoundTrip() {
+    @MainActor func testMouseModeAfterTouchModeRoundTrip() throws {
+        try XCTSkipUnless(TouchMode.isSupported(), "Touch Mode needs macOS 27")
         let piano = PianoEngine()
         let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters)
         defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters) = saved }

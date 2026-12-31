@@ -119,8 +119,7 @@ final class PianoEngine: ObservableObject {
     }
     // True when Touch Mode is on and this macOS supports it (macOS 27); the keys then come from the scrollable strip.
     var touchModeOn: Bool {
-        if #available(macOS 27, *) { return settings.touchMode }
-        return false
+        return TouchMode.isOn(saved: settings.touchMode)
     }
     // The long strip of keys Touch Mode scrolls over (see KeyStrip).
     var touchStrip: [Int] { return KeyStrip.notes(scale: scale, range: keyboardRange) }

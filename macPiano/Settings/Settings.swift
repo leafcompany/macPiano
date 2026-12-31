@@ -226,19 +226,21 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
-            Section("Touch") {
-                Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))
-                Picker("When the other input is used", selection: $settings.modeSwitch) {
-                    ForEach(ModeSwitchPolicy.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
-                }
-                Picker("Touch key size", selection: $settings.touchKeySize) {
-                    ForEach(TouchKeySize.allCases, id: \.rawValue) { size in
-                        Text(size.title + " (" + String(Int(size.whiteMM)) + " mm)").tag(size.rawValue)
+            if TouchMode.isSupported() {
+                Section("Touch") {
+                    Toggle("Touch Mode", isOn: Binding(get: { settings.touchMode }, set: { settings.touchMode = $0; settings.touchPrompt = $0 ? 1 : 2 }))
+                    Picker("When the other input is used", selection: $settings.modeSwitch) {
+                        ForEach(ModeSwitchPolicy.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                     }
+                    Picker("Touch key size", selection: $settings.touchKeySize) {
+                        ForEach(TouchKeySize.allCases, id: \.rawValue) { size in
+                            Text(size.title + " (" + String(Int(size.whiteMM)) + " mm)").tag(size.rawValue)
+                        }
+                    }
+                    Text("Built for macOS 27 touch. Works on MacBook Pro with PROLED XDR and on iPad with Sidecar.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
-                Text("Built for macOS 27 touch. Works on MacBook Pro with PROLED XDR and on iPad with Sidecar.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
             }
             Section("Computer keyboard") {
                 LabeledContent("Keyboard") {
@@ -310,8 +312,14 @@ struct SettingsView: View {
                 .pickerStyle(.segmented)
             }
             Section("Keyboard display") {
-                Picker("Computer-key letters on the keys", selection: $settings.keyLetters) {
-                    ForEach(KeyLetters.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                if TouchMode.isSupported() {
+                    Picker("Computer-key letters on the keys", selection: $settings.keyLetters) {
+                        ForEach(KeyLetters.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+                    }
+                } else {
+                    Toggle("Computer-key letters on the keys", isOn: Binding(
+                        get: { (KeyLetters(rawValue: settings.keyLetters) ?? .both).shows(touchMode: false) },
+                        set: { settings.keyLetters = ($0 ? KeyLetters.both : .off).rawValue }))
                 }
                 Toggle("Show the chord you are playing", isOn: $settings.showChord)
                 Picker("Major 7th symbol", selection: $settings.major7Style) {
