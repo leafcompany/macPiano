@@ -55,13 +55,6 @@ struct LockSwitch: View {
     private let spring = Animation.spring(response: 0.3, dampingFraction: 0.8)
     private let colorFade = Animation.easeInOut(duration: 0.15)   // pill colour changes (momentary hold, lock, window activation)
 
-    private var track: Color {
-        Color(nsColor: NSColor(name: nil) { a in
-            a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-                ? NSColor(srgbRed: 0x30 / 255, green: 0x31 / 255, blue: 0x30 / 255, alpha: 1)
-                : NSColor(srgbRed: 0xEC / 255, green: 0xEC / 255, blue: 0xEC / 255, alpha: 1)
-        })
-    }
     private var pill: Color {
         Color(nsColor: NSColor(name: nil) { a in
             a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -114,7 +107,7 @@ struct LockSwitch: View {
     @ViewBuilder private var flatBody: some View {
         let offset = dragX ?? (locked ? travel : 0)
         ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
+            NativeButtonFill(cornerRadius: trackRadius)
 
             // Both padlocks stay in the view permanently, each in a fixed slot, never animated:
             // closed at the right end, open at the left end. The pill (drawn after them, so on top)
@@ -285,7 +278,7 @@ extension LockSwitch {
     fileprivate var glassBody: some View {
         let offset = dragX ?? (locked ? travel : 0)
         return ZStack(alignment: .leading) {
-            RoundedRectangle(cornerRadius: trackRadius, style: .continuous).fill(track)
+            NativeButtonFill(cornerRadius: trackRadius)
             Image(systemName: "lock.fill")
                 .frame(width: trackWidth - 2 * inset - pillWidth, height: trackHeight)
                 .offset(x: inset + pillWidth)

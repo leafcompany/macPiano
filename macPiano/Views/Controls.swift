@@ -59,6 +59,22 @@ struct VolumeBox: View {
     }
 }
 
+// The gray of a native bordered button (macOS 26 and later), for the chord box and the tray of the lock switches.
+// The system draws it as two layers, a system fill and 3% white or black. One color with the same strength is rounded
+// differently on screen and comes out one step off. See-through, so it follows the wallpaper tint like the buttons.
+struct NativeButtonFill: View {
+    let cornerRadius: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        ZStack {
+            shape.fill(Color(nsColor: .tertiarySystemFill))
+            shape.fill((colorScheme == .dark ? Color.white : .black).opacity(0.03))
+        }
+    }
+}
+
 // Shows the chord being played, like the display in Logic Pro.
 struct ChordBox: View {
     static let width: CGFloat = 240   // the instrument picker above it has the same width
@@ -77,7 +93,7 @@ struct ChordBox: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .frame(width: ChordBox.width)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .secondarySystemFill)))   // fill and corners of the native buttons
+        .background(NativeButtonFill(cornerRadius: 6))   // corners of the native buttons
     }
 }
 

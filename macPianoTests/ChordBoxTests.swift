@@ -27,4 +27,31 @@ final class ChordBoxTests: XCTestCase {
             XCTAssertEqual(h.window, empty.window, accuracy: 0.01, "\(notes)")
         }
     }
+
+    // The color a view has at a point (from its top left), drawn on a clear background.
+    @MainActor private func color(_ view: some View, _ name: NSAppearance.Name, at point: (NSSize) -> NSPoint) -> [Int] {
+        let host = NSHostingView(rootView: view)
+        host.appearance = NSAppearance(named: name)
+        host.frame = NSRect(origin: .zero, size: host.fittingSize)
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return [] }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let p = point(host.bounds.size), scale = CGFloat(rep.pixelsWide) / host.bounds.width
+        var pixel = [Int](repeating: 0, count: 5)
+        rep.getPixel(&pixel, atX: Int(p.x * scale), y: Int(p.y * scale))
+        return Array(pixel.prefix(4))
+    }
+
+    @MainActor func testChordBoxAndSwitchTraysHaveTheGrayOfTheButtons() throws {
+        guard #available(macOS 26, *) else { throw XCTSkip("Native buttons look different before macOS 26.") }
+        let piano = PianoEngine()
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let button = color(Button { } label: { Text(" ").frame(width: 60) }.buttonStyle(.bordered), name) { NSPoint(x: 12, y: $0.height / 2) }
+            XCTAssertGreaterThan(button.last ?? 0, 0)
+            XCTAssertEqual(color(ChordBox(piano: piano, notes: piano.noteState), name) { NSPoint(x: 12, y: $0.height / 2) }, button)
+            // The right end of the tray, beside the padlock.
+            let tray = color(LockSwitch(title: "Test", buttonLabel: "", lockLabel: "", locked: false, onSetLocked: { _ in }), name) { NSPoint(x: $0.width - 3, y: $0.height / 2) }
+            XCTAssertEqual(tray, button)
+        }
+    }
 }
