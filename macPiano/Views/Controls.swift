@@ -77,7 +77,7 @@ struct ChordBox: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .frame(width: ChordBox.width)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .secondarySystemFill)))   // the fill of the native buttons
+        .background(RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .secondarySystemFill)))   // fill and corners of the native buttons
     }
 }
 
