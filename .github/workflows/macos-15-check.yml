@@ -16,6 +16,7 @@ jobs:
         include:
           - { runner: macos-15, name: Apple silicon }
           - { runner: macos-15-intel, name: Intel }
+          - { runner: macos-26-intel, name: Intel macOS 26 }
     runs-on: ${{ matrix.runner }}
     name: ${{ matrix.name }}
     timeout-minutes: 20
@@ -33,6 +34,9 @@ jobs:
           case "down": for c in a.dropFirst(2) { key(CGKeyCode(c)!, true) }
           case "up": for c in a.dropFirst(2) { key(CGKeyCode(c)!, false) }
           case "cmd": key(CGKeyCode(a[2])!, true, .maskCommand); key(CGKeyCode(a[2])!, false, .maskCommand)
+          case "click":
+              let p = CGPoint(x: Double(a[2])!, y: Double(a[3])!)
+              for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(120000) }
           case "scroll":   // x y lines
               CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(200000)
               for _ in 0..<abs(Int(a[4])!) { CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int(a[4])! > 0 ? 20 : -20, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap); usleep(15000) }
@@ -53,6 +57,7 @@ jobs:
           win() { "$T" windows | awk -F'|' -v t="$1" '$2==t && $6>100' | head -1; }
           shot() { local w; w=$(win "$1" | cut -d'|' -f1); if [ -n "$w" ]; then screencapture -x -o -l "$w" "$OUT/$N - $2.png" && echo "picture: $2 ($(win "$1"))"; else echo "NO WINDOW '$1' for $2"; "$T" windows; screencapture -x "$OUT/$N - whole screen, no $2.png"; fi; }
           start() { open "$APP"; for i in $(seq 1 40); do sleep 0.5; [ -n "$(win macPiano)" ] && break; done; sleep 2.5; pgrep -x macPiano >/dev/null && echo "running, pid $(pgrep -x macPiano)" || echo "NOT RUNNING"; }
+          at() { local X Y; IFS='|' read -r _ _ X Y _ _ <<< "$(win "$1")"; "$T" click $((X+$2)) $((Y+$3)); sleep 0.8; }   # click at a point of a window
           stop() { pkill -x macPiano; for i in $(seq 1 20); do pgrep -x macPiano >/dev/null || break; sleep 0.25; done; }
           S
           swift --version 2>&1 | head -1
@@ -83,6 +88,7 @@ jobs:
           tool/t down 18; sleep 1.2; tool/t up 18; tool/t up 0 2 5 11
           tool/t down 49; sleep 0.3; shot macPiano "main window, light, pedal held"; tool/t up 49
           ui 'set size of window "macPiano" to {400, 200}'; sleep 1; shot macPiano "main window, light, smallest"
+          at macPiano 137 122; at macPiano 600 56; shot macPiano "main window, light, after a click on + and on up"; at macPiano 26 122; at macPiano 496 56; shot macPiano "main window, light, after a click on - and on down"
           ui 'set size of window "macPiano" to {1700, 600}'; sleep 1; shot macPiano "main window, light, large"
           ui 'get value of every static text of window "macPiano"'; ui 'get entire contents of window "macPiano"' | tr ',' '\n' | head -80 > out/log/main-elements.txt
           stop; defaults write $ID s.appearance -int 2; start; ui 'key code 53'; ui 'set size of window "macPiano" to {400, 200}'; sleep 1; shot macPiano "main window, dark"
@@ -108,7 +114,7 @@ jobs:
           . tool/lib.sh; defaults write $ID s.appearance -int 1
           cp /System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls "$HOME/Test Sounds.dls"
           defaults write $ID soundFontPath "$HOME/Test Sounds.dls"; defaults write $ID recentFonts -array "$HOME/Test Sounds.dls"; defaults write $ID s.scale dorian
-          start; ui 'key code 53'; tool/t down 0 2 5; sleep 0.7; shot macPiano "loaded sounds and a scale"; tool/t up 0 2 5; stop
+          start; ui 'key code 53'; ui 'set frontmost to true'; sleep 1; tool/t down 0 2 5; sleep 0.7; shot macPiano "loaded sounds and a scale"; tool/t up 0 2 5; stop
           defaults delete $ID s.scale; defaults write $ID s.touchMode -bool true; start; ui 'key code 53'; shot macPiano "Touch Mode"; stop; defaults delete $ID s.touchMode; true
       - name: Update from the previous beta
         run: |
@@ -121,11 +127,16 @@ jobs:
           ui 'key code 53' ; sleep 4; tool/t windows
           [ -n "$(win 'Software Update')" ] || { ui 'click menu item "Check for Updates…" of menu 1 of menu bar item "macPiano" of menu bar 1'; sleep 5; echo "opened from the menu"; }
           shot "Software Update" "Software Update"
-          ui 'get name of every button of window "Software Update"'; ui 'click button "Update" of window "Software Update"'
+          ui 'set frontmost to true'; at "Software Update" 220 14; at "Software Update" 389 325; shot "Software Update" "Software Update, after the click on Update"
           for i in $(seq 1 60); do sleep 1; [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' $APP/Contents/Info.plist 2>/dev/null)" != "$B" ] && break; done; sleep 6
           echo "after: $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' $APP/Contents/Info.plist), bend style $(defaults read $ID s.bendStyle), running: $(pgrep -x macPiano)"
           codesign --verify --deep --strict $APP && echo "signature ok"; xattr -p com.apple.quarantine $APP 2>&1 | sed 's/^/quarantine: /'
           tool/t windows; shot macPiano "after the update"; screencapture -x "out/$N - after the update, whole screen.png"; stop; true
+      - name: The same window in 1.0.0
+        run: |
+          . tool/lib.sh; rm -rf $APP; curl -sfL -o one.dmg https://github.com/$GITHUB_REPOSITORY/releases/download/1.0.0/macPiano.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint m one.dmg >/dev/null; ditto m/macPiano.app $APP; hdiutil detach m >/dev/null
+          defaults delete $ID; defaults write $ID s.appearance -int 1; start; shot macPiano "macPiano 1.0.0"; stop; true
       - name: Logs
         if: always()
         run: |
