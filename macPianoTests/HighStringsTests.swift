@@ -175,7 +175,7 @@ final class HighStringsTests: XCTestCase {
             engine.connect(sampler, to: engine.mainMixerNode, format: format)
             try engine.start()
             try sampler.loadSoundBankInstrument(at: PianoEngine.appleGM, program: 19, bankMSB: 0x79, bankLSB: 0)
-            if stereo { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap { SamplerState.edit($0, OrganStereo.spread) }) }
+            if stereo { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap { SamplerState.edit($0) { KeyPlaces.spread(&$0, OrganStereo.pan) } }) }
             return try [36, 37, 52, 53, 60, 61, 73, 74, 96, 97].map { note in
                 var left = 0.0, right = 0.0, mono = 0.0
                 for step in 0..<90 {
@@ -260,6 +260,44 @@ final class HighStringsTests: XCTestCase {
             guard abs(moved.left[i] + moved.right[i] - plain.left[i] - plain.right[i]) < 0.0001 else { return XCTFail("mono changed at \(i)") }
             if i > 517 * 128 + 2300, abs(moved.left[i] - plain.left[i]) > 0.0001 { return XCTFail("still moving at \(i)") }
         }
+        }
+    }
+
+    func testSectionsGoByNumberAndName() {
+        for program in 0..<128 {
+            let section = SectionStereo.of(preset("x", program), builtIn: true, generalMIDI: true)
+            let expected = (8...15).contains(program) || [44, 45, 48, 49, 50, 51, 61, 62, 63].contains(program)
+            XCTAssertEqual(section != nil, expected, "\(program)")
+        }
+        func named(_ name: String, _ program: Int = 90) -> SectionStereo? { SectionStereo.of(preset(name, program), builtIn: false, generalMIDI: true) }
+        for name in ["Strings", "Slow Strings", "Ensemble Strings", "String Ensemble 1", "Violins", "Cello Section", "Synth Strings", "Tremolo Strings", "Pizzicato Strings"] {
+            XCTAssertEqual(named(name), .strings, name)
+        }
+        for name in ["Brass", "Brass Section", "Big Band Brass", "Synth Brass 2", "Trumpet Section", "Trombones"] { XCTAssertEqual(named(name), .brass, name) }
+        for name in ["Vibes", "Vibraphone", "Marimba", "Xylophone", "Glockenspiel", "Celesta", "Music Box", "Tubular Bells", "Dulcimer"] {
+            guard case .mallets? = named(name) else { XCTFail(name); continue }
+        }
+        for name in ["Violin", "Viola", "Cello", "Contrabass", "Solo Strings", "Harp", "Trumpet", "Trombone", "Tuba", "French Horn", "Muted Trumpet", "Kalimba", "Steel Drums", "Bells",
+                     "Nylon String Guitar", "12 String", "Steel Strings", "String Bass", "Piano & Strings", "Strings & Brass", "Choir Pad", "Brass & Sax"] {
+            XCTAssertNil(named(name), name)
+        }
+        XCTAssertNotNil(named("Bells", 14))
+    }
+
+    func testSectionSeats() {
+        let strings = (0...127).map(SectionStereo.strings.pan), brass = (0...127).map(SectionStereo.brass.pan), piano = SectionStereo.mallets(48...96)
+        XCTAssertLessThan(strings[84], -45); XCTAssertGreaterThan(strings[43], 35); XCTAssertLessThan(strings[28], strings[43]); XCTAssertEqual(strings[60], 0)
+        XCTAssertTrue(zip(strings, strings.dropFirst()).allSatisfy { abs($0 - $1) < 3 })      // no jumps
+        XCTAssertTrue(zip(brass, brass.dropFirst()).allSatisfy { abs($0 - $1) < 17 })         // a line doesn't leap across the band
+        XCTAssertTrue((0..<116).allSatisfy { brass[$0] == brass[$0 + 12] })                   // octaves share a seat
+        XCTAssertEqual(piano.pan(48), -40); XCTAssertEqual(piano.pan(96), 40); XCTAssertEqual(piano.pan(20), -40)
+        // Common chords, in every key: wide enough (no smooth order gives every chord three seats), and never all on one side.
+        for chord in [[0, 4, 7, 10], [0, 3, 7, 10, 14], [4, 9, 10, 14], [0, 4, 9, 10, 14], [0, 4, 7, 11], [0, 7, 10, 16], [0, 7, 11, 16], [0, 3, 6, 9]] {
+            for root in 48..<60 {
+                let places = chord.map { brass[root + $0] }
+                XCTAssertGreaterThan((places.max() ?? 0) - (places.min() ?? 0), 33, "\(chord) \(root)")
+                XCTAssertLessThan(abs(places.reduce(0, +)) / Double(places.count), 12, "\(chord) \(root)")
+            }
         }
     }
 }

@@ -44,7 +44,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "The switch button turns into clear Liquid Glass while you press it."
         case .logoSymbol: return "Replaces the macPiano logo in the main window with an SF Symbol of your choice."
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
-        case .monoPianos: return "Plays pianos and church organs in mono."
+        case .monoPianos: return "Turns off the stereo that macPiano adds."
         case .dampHighStrings: return "Stops the highest piano notes as soon as you let go."
         case .stillElectricPianos: return "Keeps electric pianos still instead of moving from side to side."
         }

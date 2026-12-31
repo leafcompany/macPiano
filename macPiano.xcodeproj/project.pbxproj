@@ -53,6 +53,7 @@
 		842F4129C9CFA115C22C5116 /* KeyboardTypeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270803388F4413E01244D603 /* KeyboardTypeTests.swift */; };
 		87BC7FDA236E94F761A6CF40 /* ConnectedKeyboards.swift in Sources */ = {isa = PBXBuildFile; fileRef = B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */; };
 		8894AB0C190FE1469B5FBEFB /* BankReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */; };
+		8896C1AB02D5034A53E21E79 /* SectionStereo.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD37E837FB268D0748CEA71 /* SectionStereo.swift */; };
 		88DF365D515739AE9607DCEF /* ReleaseNotes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */; };
 		8D0A8BA23A9F10F52CDF5FE7 /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F80134F908573070C037ED4 /* Updates.swift */; };
 		8D6BB0C9F8B269D8B0BE182C /* PitchBend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */; };
@@ -176,6 +177,7 @@
 		F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardRangeTests.swift; sourceTree = "<group>"; };
 		F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExperimentalTests.swift; sourceTree = "<group>"; };
 		F9E1C13C0011748240A10801 /* ReleaseNotesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesTests.swift; sourceTree = "<group>"; };
+		FAD37E837FB268D0748CEA71 /* SectionStereo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionStereo.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -222,6 +224,7 @@
 				97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */,
 				65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
+				FAD37E837FB268D0748CEA71 /* SectionStereo.swift */,
 				3C31F8DEE9F8196369083EF8 /* StereoVibrato.swift */,
 				214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */,
 				0C687D490AFB79DC541CEA1D /* TouchSupport.swift */,
@@ -526,6 +529,7 @@
 				831A85F73E7FE53498B40D81 /* ReleaseNotesView.swift in Sources */,
 				7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */,
 				A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */,
+				8896C1AB02D5034A53E21E79 /* SectionStereo.swift in Sources */,
 				4604BBD306921B7AF4830279 /* Settings.swift in Sources */,
 				36AA09F7B66CB8D467B3815E /* StereoVibrato.swift in Sources */,
 				2C889F63D708BA4DC4ABA450 /* SymbolCatalog.swift in Sources */,

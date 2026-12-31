@@ -38,30 +38,6 @@ enum OrganStereo {
         return (outside + (inside - outside) * up) * (key % 2 == 0 ? -1 : 1)
     }
 
-    // One zone for every key instead of one for a group of keys.
-    static func spread(_ layers: inout [[String: Any]]) -> Bool {
-        if layers.isEmpty || PianoStereo.isStereo(layers) { return false }
-        for l in layers.indices {
-            guard let zones = layers[l]["Zones"] as? [[String: Any]] else { return false }
-            let low = layers[l]["min key"] as? Int ?? 0, high = layers[l]["max key"] as? Int ?? 127
-            var new: [[String: Any]] = []
-            for zone in zones {
-                let first = max(low, zone["min key"] as? Int ?? 0), last = min(high, zone["max key"] as? Int ?? 127)
-                guard first <= last else { continue }
-                for key in first...last {
-                    var one = zone
-                    one["ID"] = new.count
-                    one["min key"] = key
-                    one["max key"] = key
-                    one["pan"] = pan(key)
-                    new.append(one)
-                }
-            }
-            layers[l]["Zones"] = new
-        }
-        return true
-    }
-
     // Apple's sounds go by number, soundfonts by name, or by number if the file follows the General MIDI list.
     static func isChurchOrgan(_ preset: Preset, builtIn: Bool, generalMIDI: Bool) -> Bool {
         if preset.msb == 0x78 { return false }
@@ -76,7 +52,7 @@ enum OrganStereo {
 
 // What a sound gets on top of its samples, unless Settings > Flags disables it.
 struct SoundExtras: Equatable {
-    enum Kind { case piano, electricGrand, electricPiano, churchOrgan }
+    enum Kind: Equatable { case piano, electricGrand, electricPiano, churchOrgan, section(SectionStereo) }
     var kind: Kind
     var stereo: Bool
     var ring: Bool
@@ -91,6 +67,8 @@ struct SoundExtras: Equatable {
             kind = .electricPiano
         } else if OrganStereo.isChurchOrgan(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
             kind = .churchOrgan
+        } else if let section = SectionStereo.of(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
+            kind = .section(section)
         } else {
             return nil
         }
@@ -99,7 +77,7 @@ struct SoundExtras: Equatable {
 
     // With the flags of this moment.
     var updated: SoundExtras {
-        return SoundExtras(kind: kind, stereo: (kind == .piano || kind == .churchOrgan) && !ExperimentalFlags.shared.isOn(.monoPianos),
+        return SoundExtras(kind: kind, stereo: !isElectric && !ExperimentalFlags.shared.isOn(.monoPianos),
                            ring: (kind == .piano || kind == .electricGrand) && !ExperimentalFlags.shared.isOn(.dampHighStrings))
     }
 
@@ -114,7 +92,11 @@ struct SoundExtras: Equatable {
 
     func spread(_ layers: inout [[String: Any]]) -> Bool {
         guard stereo else { return false }
-        return kind == .churchOrgan ? OrganStereo.spread(&layers) : PianoStereo.spread(&layers)
+        switch kind {
+        case .churchOrgan: return KeyPlaces.spread(&layers, OrganStereo.pan)
+        case .section(let section): return KeyPlaces.spread(&layers, section.pan)
+        default: return PianoStereo.spread(&layers)
+        }
     }
 }
 
