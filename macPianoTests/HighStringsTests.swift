@@ -74,7 +74,7 @@ final class HighStringsTests: XCTestCase {
         }
         for step in 0..<19 { XCTAssertEqual(levels[0][step], levels[1][step], accuracy: 0.01) }   // while the key is down
         XCTAssertGreaterThan(levels[1][50], levels[0][50] + 12)    // 0.3 s after the release
-        XCTAssertLessThan(levels[1][50], levels[2][50] - 8)
-        XCTAssertLessThan(levels[1][149], levels[1][18] - 40)
+        XCTAssertLessThan(levels[1][50], levels[2][50] - 5)
+        XCTAssertLessThan(levels[1][149], levels[1][18] - 35)
     }
 }

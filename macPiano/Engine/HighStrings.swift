@@ -6,8 +6,8 @@ import Foundation
 // release is longer and plays only these notes with it. Everything else (pedal, bends, repeats) works as for any other note.
 enum HighStrings {
     static let first = 90
-    // Seconds the sampler takes for 96 dB, so 38 dB per second on top of the note's own decay. Apple's piano has 0.99 (97 dB).
-    static let release = 2.5
+    // Seconds the sampler takes for 96 dB, so 27 dB per second on top of the note's own decay. Apple's piano has 0.99 (97 dB).
+    static let release = 3.5
 
     // Acoustic pianos only. Apple's sounds go by number, soundfonts by name, or by number if the name says nothing and the
     // file follows the General MIDI list. The Electric Grand (2) isn't one of them.
