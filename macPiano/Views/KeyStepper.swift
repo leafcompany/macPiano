@@ -8,9 +8,16 @@ import SwiftUI
 // height around its label (measured), so the label is zero width and 16 pt high and the glyph is an overlay: the
 // bezel comes out exactly 24 x 24. (dx, dy) in points (+ = right / down) move the glyph so its INK bounding box is
 // centered in the bezel; SF glyphs and text have asymmetric boxes, so each glyph gets its own measured offset.
+// Before macOS 26 the bezel is an AppKit button that adds 16 pt of width, is 20 pt high, and puts a label without any width
+// in its corner instead of its center: there the label is 4 pt wide (bezel 20 x 20). The same offsets fit both.
+private var squareButtonLabelWidth: CGFloat {
+    if #available(macOS 26, *) { return 0 }
+    return 4
+}
+
 func squareButtonLabel<G: View>(dx: CGFloat, dy: CGFloat, @ViewBuilder glyph: () -> G) -> some View {
     Color.clear
-        .frame(width: 0, height: 16)
+        .frame(width: squareButtonLabelWidth, height: 16)
         .overlay(glyph().fixedSize().offset(x: dx, y: dy))
 }
 
