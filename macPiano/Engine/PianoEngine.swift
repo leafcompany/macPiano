@@ -191,7 +191,10 @@ final class PianoEngine: ObservableObject {
         startFocusWatch()
         setupSettingsObservers()
         flagsObserver = ExperimentalFlags.shared.$values.sink { [weak self] _ in
-            DispatchQueue.main.async { self?.updateVelocityLock() }
+            DispatchQueue.main.async {
+                self?.updateVelocityLock()
+                self?.applyPianoOptions()
+            }
         }
         updateVelocityLock()
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -238,7 +241,7 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sound banks and presets
 
-    private func performLoad(_ p: Preset, from url: URL, acousticPiano: Bool) -> (ok: Bool, message: String, highStrings: Bool) {
+    private func performLoad(_ p: Preset, from url: URL, piano: PianoOptions?) -> (ok: Bool, message: String, highStrings: Bool) {
         let attempts = [(p.msb, p.lsb), (0x79, 0), (0, 0)]
         var lastError = ""
         for (n, a) in attempts.enumerated() {
@@ -246,8 +249,14 @@ final class PianoEngine: ObservableObject {
                 let load = { (sampler: AVAudioUnitSampler) in
                     try sampler.loadSoundBankInstrument(at: url, program: UInt8(p.program), bankMSB: UInt8(a.0), bankLSB: UInt8(a.1))
                 }
-                for sampler in samplers[0..<2] { try load(sampler) }
-                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", loadHighStrings(load, piano: acousticPiano ? "\(url.path) \(a.0) \(a.1) \(p.program)" : nil))
+                for sampler in samplers[0..<2] {
+                    try load(sampler)
+                    if piano?.stereo == true, let state = sampler.auAudioUnit.fullState.flatMap({ SamplerState.edit($0, PianoStereo.spread) }) {
+                        sampler.auAudioUnit.fullState = state
+                    }
+                }
+                let high = loadHighStrings(load, name: "\(url.path) \(a.0) \(a.1) \(p.program)", piano: piano)
+                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", high)
             } catch {
                 lastError = error.localizedDescription
             }
@@ -257,22 +266,30 @@ final class PianoEngine: ObservableObject {
 
     // An acoustic piano also gets its high strings. They stay loaded for the next time: every change of a sampler's state
     // keeps a little memory, so only another piano loads them again.
-    private func loadHighStrings(_ load: (AVAudioUnitSampler) throws -> Void, piano: String?) -> Bool {
+    private func loadHighStrings(_ load: (AVAudioUnitSampler) throws -> Void, name: String, piano: PianoOptions?) -> Bool {
         samplers[2...].forEach { $0.sendController(120, withValue: 0, onChannel: 0) }   // the old sound's notes end here, as in the others
-        guard let piano = piano else { return false }
-        if piano == highPiano { return true }
+        guard let piano = piano, piano.ring else { return false }
+        let wanted = "\(name) \(piano.stereo)"
+        if wanted == highPiano { return true }
         highPiano = nil
         for sampler in samplers[2...] {
-            guard (try? load(sampler)) != nil, let state = sampler.auAudioUnit.fullState.flatMap(HighStrings.soften) else { return false }
+            guard (try? load(sampler)) != nil, let state = sampler.auAudioUnit.fullState.flatMap({ state in
+                SamplerState.edit(state) { layers in
+                    guard HighStrings.soften(&layers) else { return false }
+                    if piano.stereo { _ = PianoStereo.spread(&layers) }
+                    return true
+                }
+            }) else { return false }
             sampler.auAudioUnit.fullState = state
         }
-        highPiano = piano
+        highPiano = wanted
         return true
     }
 
     // Opens a bank file (nil = built-in Apple GM), reads its preset list, loads one preset.
     func openBank(_ url: URL?, preferred: (Int, Int, Int)? = nil, atLaunch: Bool = false) {
         isLoading = true
+        let options = PianoOptions.current
         loadQueue.async { [weak self] in
             guard let self = self else { return }
             let target = url ?? PianoEngine.appleGM
@@ -287,11 +304,12 @@ final class PianoEngine: ObservableObject {
                 index = found
             }
             let piano = HighStrings.isAcousticPiano(list[index], builtIn: url == nil, generalMIDI: AutomaticBend.isGeneralMIDI(list))
-            let result = self.performLoad(list[index], from: target, acousticPiano: piano)
+            let result = self.performLoad(list[index], from: target, piano: piano ? options : nil)
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
                     self.highStrings = result.highStrings
+                    self.loadedOptions = piano ? options : nil
                     self.noteState.chord.pedalUp()   // the old sound's ringing notes are gone
                     self.presets = list
                     self.presetIndex = index
@@ -310,6 +328,7 @@ final class PianoEngine: ObservableObject {
                 } else {
                     self.statusMessage = result.message
                 }
+                self.applyPianoOptions()   // a switch clicked while this was loading
             }
         }
     }
@@ -321,13 +340,15 @@ final class PianoEngine: ObservableObject {
         let url = soundFontURL ?? PianoEngine.appleGM
         let piano = HighStrings.isAcousticPiano(p, builtIn: isBuiltInBank, generalMIDI: generalMIDIBank)
         isLoading = true
+        let options = PianoOptions.current
         loadQueue.async { [weak self] in
             guard let self = self else { return }
-            let result = self.performLoad(p, from: url, acousticPiano: piano)
+            let result = self.performLoad(p, from: url, piano: piano ? options : nil)
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
                     self.highStrings = result.highStrings
+                    self.loadedOptions = piano ? options : nil
                     self.noteState.chord.pedalUp()
                     self.presetIndex = i
                     self.statusMessage = result.message
@@ -337,8 +358,17 @@ final class PianoEngine: ObservableObject {
                 } else {
                     self.statusMessage = result.message
                 }
+                self.applyPianoOptions()   // a switch clicked while this was loading
             }
         }
+    }
+
+    // A piano switch in Settings > Flags was clicked: the same piano is loaded again, with or without it.
+    private var loadedOptions: PianoOptions?   // nil = not an acoustic piano
+    private func applyPianoOptions() {
+        guard !isLoading, let loaded = loadedOptions, loaded != PianoOptions.current else { return }
+        loadedOptions = PianoOptions.current   // once, also if loading fails
+        selectPreset(presetIndex, chosen: false)
     }
 
     // MIDI program change from a hardware keyboard

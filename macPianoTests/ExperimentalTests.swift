@@ -4,9 +4,9 @@ import XCTest
 final class ExperimentalTests: XCTestCase {
     private func freshDefaults() -> UserDefaults { MemoryDefaults() }
 
-    func testFlagsDefaultOff() {
+    func testFlagDefaults() {
         let f = ExperimentalFlags(defaults: freshDefaults())
-        for flag in ExperimentalFlag.allCases { XCTAssertFalse(f.isOn(flag)) }
+        for flag in ExperimentalFlag.allCases { XCTAssertEqual(f.isOn(flag), [.pianoStereo, .highStrings].contains(flag)) }
     }
 
     func testFlagsPersist() {
@@ -15,6 +15,8 @@ final class ExperimentalTests: XCTestCase {
         f.set(.harpsichordVelocity, true)
         XCTAssertTrue(f.isOn(.harpsichordVelocity))
         XCTAssertTrue(ExperimentalFlags(defaults: d).isOn(.harpsichordVelocity))
+        f.set(.pianoStereo, false)
+        XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.pianoStereo))   // on by default, but a choice stays
         f.set(.harpsichordVelocity, false)
         XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.harpsichordVelocity))
     }
@@ -91,7 +93,7 @@ final class ExperimentalTests: XCTestCase {
     func testUnlockDoesNotTurnFlagsOn() {
         let f = ExperimentalFlags(defaults: freshDefaults())
         f.unlock()
-        for flag in ExperimentalFlag.allCases { XCTAssertFalse(f.isOn(flag)) }
+        for flag in ExperimentalFlag.allCases { XCTAssertEqual(f.isOn(flag), [.pianoStereo, .highStrings].contains(flag)) }
     }
 }
 

@@ -26,9 +26,8 @@ enum HighStrings {
         return generalMIDI && preset.msb == 0x79 && programs.contains(preset.program) && AutomaticBend.sound(name: preset.name) == nil
     }
 
-    // The saved state of a sampler with every release at least this long; nil = nothing to change (or not readable).
-    static func soften(_ state: [String: Any]) -> [String: Any]? {
-        guard var instrument = state["Instrument"] as? [String: Any], var layers = instrument["Layers"] as? [[String: Any]] else { return nil }
+    // Makes every release at least this long; false = nothing to change.
+    static func soften(_ layers: inout [[String: Any]]) -> Bool {
         var changed = false
         for l in layers.indices {
             // Envelope 0 is the loudness, stage 5 its release.
@@ -40,15 +39,6 @@ enum HighStrings {
             layers[l]["Envelopes"] = envelopes
             changed = true
         }
-        guard changed else { return nil }
-        instrument["Layers"] = layers
-        // The sampler adds this list of samples to the one it has, so sending all of it back would double it with every change
-        // (a million entries after nine). Each needed sample once is enough.
-        guard let banks = instrument["Banks"] as? [String: [Int]] else { return nil }
-        let used = Set(layers.flatMap { ($0["Zones"] as? [[String: Any]] ?? []).compactMap { $0["waveform"] as? Int } })
-        instrument["Banks"] = banks.mapValues { used.intersection($0).sorted() }
-        var new = state
-        new["Instrument"] = instrument
-        return new
+        return changed
     }
 }

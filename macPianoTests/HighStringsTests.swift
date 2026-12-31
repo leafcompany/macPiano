@@ -37,11 +37,11 @@ final class HighStringsTests: XCTestCase {
             let layers = (state?["Instrument"] as? [String: Any])?["Layers"] as? [[String: Any]] ?? []
             return layers.map { l in (l["Envelopes"] as? [[String: Any]] ?? []).flatMap { ($0["Stages"] as? [[String: Any]] ?? []).compactMap { $0["time"] as? Double } } }
         }
-        let new = HighStrings.soften(["Instrument": ["Layers": [layer(0.99), layer(5)], "Banks": ["a": [7, 8, 7, 9]]]])
+        let new = SamplerState.edit(["Instrument": ["Layers": [layer(0.99), layer(5)], "Banks": ["a": [7, 8, 7, 9]]]], HighStrings.soften)
         XCTAssertEqual(releases(new), [[20, HighStrings.release, 0.1], [20, 5, 0.1]])
         XCTAssertEqual((new?["Instrument"] as? [String: Any])?["Banks"] as? [String: [Int]], ["a": [7, 8]])   // each needed sample once
-        XCTAssertNil(HighStrings.soften(["Instrument": ["Layers": [layer(5)], "Banks": ["a": [7]]]]))
-        XCTAssertNil(HighStrings.soften([:]))
+        XCTAssertNil(SamplerState.edit(["Instrument": ["Layers": [layer(5)], "Banks": ["a": [7]]]], HighStrings.soften))
+        XCTAssertNil(SamplerState.edit([:], HighStrings.soften))
     }
 
     // Apple's piano, silently: a high note rings on after its release, clearly softer than with the pedal, and is gone soon.
@@ -59,7 +59,7 @@ final class HighStringsTests: XCTestCase {
         var levels: [[Double]] = []
         for (i, sampler) in samplers.enumerated() {   // damped, high strings, pedal
             try sampler.loadSoundBankInstrument(at: PianoEngine.appleGM, program: 0, bankMSB: 0x79, bankLSB: 0)
-            if i == 1 { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap(HighStrings.soften)) }
+            if i == 1 { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap { SamplerState.edit($0, HighStrings.soften) }) }
             if i == 2 { sampler.sendController(64, withValue: 127, onChannel: 0) }
             var level: [Double] = []
             for step in 0..<150 {
@@ -76,5 +76,53 @@ final class HighStringsTests: XCTestCase {
         XCTAssertGreaterThan(levels[1][50], levels[0][50] + 12)    // 0.3 s after the release
         XCTAssertLessThan(levels[1][50], levels[2][50] - 5)
         XCTAssertLessThan(levels[1][149], levels[1][18] - 35)
+    }
+
+    // Apple's piano, silently: every key a little further to the right than the one before, the same loudness, and mono stays full.
+    func testStereoPianoLeansWithTheKeys() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 441))
+        func levels(stereo: Bool) throws -> [(left: Double, right: Double, mono: Double)] {
+            let engine = AVAudioEngine(), sampler = AVAudioUnitSampler()
+            engine.attach(sampler)
+            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 441)
+            engine.connect(sampler, to: engine.mainMixerNode, format: format)
+            try engine.start()
+            try sampler.loadSoundBankInstrument(at: PianoEngine.appleGM, program: 0, bankMSB: 0x79, bankLSB: 0)
+            if stereo { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap { SamplerState.edit($0, PianoStereo.spread) }) }
+            return try stride(from: 21, through: 120, by: 9).map { note in
+                var left = 0.0, right = 0.0, mono = 0.0
+                for step in 0..<70 {
+                    if step == 0 { sampler.startNote(UInt8(note), withVelocity: 100, onChannel: 0) }
+                    if step == 15 { sampler.stopNote(UInt8(note), onChannel: 0) }
+                    _ = try engine.renderOffline(441, to: buffer)
+                    let data = try XCTUnwrap(buffer.floatChannelData)
+                    for i in 0..<441 {
+                        let l = Double(data[0][i]), r = Double(data[1][i])
+                        left += l * l; right += r * r; mono += (l + r) * (l + r) / 4
+                    }
+                }
+                return (left, right, mono)
+            }
+        }
+        let plain = try levels(stereo: false), stereo = try levels(stereo: true)
+        var last = -100.0
+        for (p, s) in zip(plain, stereo) {
+            XCTAssertEqual(p.left, p.right, accuracy: p.left * 0.001)                                     // Apple's is mono
+            XCTAssertEqual(10 * log10((s.left + s.right) / (p.left + p.right)), 0, accuracy: 0.1)
+            XCTAssertEqual(10 * log10(s.mono / p.mono), 0, accuracy: 1)
+            let lean = 10 * log10(s.right / s.left)
+            XCTAssertGreaterThan(lean, last)
+            XCTAssertLessThan(abs(lean), 10)
+            last = lean
+        }
+    }
+
+    func testStereoPianosStayAsTheyAre() {
+        var layers: [[String: Any]] = [["Connections": [[String: Any]](), "pan": -40.0], ["Connections": [[String: Any]](), "pan": 40.0]]
+        XCTAssertFalse(PianoStereo.spread(&layers))
+        layers = [["Connections": [[String: Any]]()]]
+        XCTAssertTrue(PianoStereo.spread(&layers))
+        XCTAssertEqual((layers[0]["Connections"] as? [[String: Any]])?.count, 1)
     }
 }

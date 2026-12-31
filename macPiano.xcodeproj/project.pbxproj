@@ -73,6 +73,7 @@
 		CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23731426B8D7865DA66219BC /* Controls.swift */; };
 		CDE7BE2E4F06CBB0E38ABDC9 /* AboutKofi.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C5A6FAA030E2E5AEEEA7B19 /* AboutKofi.swift */; };
 		D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */; };
+		D7931E2ECC23E6943918A9BC /* PianoStereo.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB67FD610CE00D0397C06C06 /* PianoStereo.swift */; };
 		D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFE1D41DE670BDC9B5B94A43 /* KeyMap.swift */; };
 		D96476866475A9DE594047F2 /* AutomaticBend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E09290CAEC7C4EC1BFC07C /* AutomaticBend.swift */; };
 		DC446589D80A9A055494757D /* VelocityPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EAAC60A2655AF8C088EE0F /* VelocityPolicy.swift */; };
@@ -167,6 +168,7 @@
 		E6AAEC4A01C1DE2F9AB9A6B9 /* ChordMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordMemoryTests.swift; sourceTree = "<group>"; };
 		E7A828413F3A746DCFED973C /* PianoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoEngine.swift; sourceTree = "<group>"; };
 		E7B1C47F2114242E8EC73456 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
+		EB67FD610CE00D0397C06C06 /* PianoStereo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PianoStereo.swift; sourceTree = "<group>"; };
 		EE22A4B088E8834B9AAC9E9A /* AboutLeaf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutLeaf.swift; sourceTree = "<group>"; };
 		EFA40C7ED4CECD9CFDD3BE47 /* AboutWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutWindowView.swift; sourceTree = "<group>"; };
 		F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardRangeTests.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 				62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */,
 				C511380230CDFA4610FDB337 /* NoteState.swift */,
 				E7A828413F3A746DCFED973C /* PianoEngine.swift */,
+				EB67FD610CE00D0397C06C06 /* PianoStereo.swift */,
 				97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */,
 				65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
@@ -514,6 +517,7 @@
 				3C1284414C997B8F566E651B /* PedalSwitch.swift in Sources */,
 				67471D1B8608F1ED4798D016 /* PianoEngine.swift in Sources */,
 				2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */,
+				D7931E2ECC23E6943918A9BC /* PianoStereo.swift in Sources */,
 				8D6BB0C9F8B269D8B0BE182C /* PitchBend.swift in Sources */,
 				88DF365D515739AE9607DCEF /* ReleaseNotes.swift in Sources */,
 				831A85F73E7FE53498B40D81 /* ReleaseNotesView.swift in Sources */,
