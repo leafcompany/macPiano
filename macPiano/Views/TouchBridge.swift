@@ -27,7 +27,7 @@ enum TouchSupport {
 
     // A finger touched the screen: Mouse Mode may ask / switch to Touch Mode (Settings: "When the other input is used").
     static func touchWasUsed(settings: AppSettings, window: NSWindow?) {
-        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .touchUsed, touchMode: settings.touchMode,
+        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .touchUsed, touchMode: TouchMode.isOn(saved: settings.touchMode),
                                  touchPrompt: settings.touchPrompt, askedThisLaunch: false) {
         case .none: return
         case .switchNow:
@@ -74,7 +74,7 @@ extension TouchSupport {
 
     // The keyboard was just played with a mouse or trackpad: Touch Mode may ask (once per launch) / switch back to Mouse Mode.
     static func mouseWasUsed(settings: AppSettings, window: NSWindow?) {
-        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .mouseUsed, touchMode: settings.touchMode,
+        switch ModeSwitch.action(policy: settings.modeSwitchPolicy, event: .mouseUsed, touchMode: TouchMode.isOn(saved: settings.touchMode),
                                  touchPrompt: settings.touchPrompt, askedThisLaunch: askedAboutMouseMode) {
         case .none: return
         case .switchNow:

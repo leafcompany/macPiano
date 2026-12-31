@@ -1,7 +1,16 @@
 import CoreGraphics
+import Foundation
 
 // Pure helpers for touch support (macOS 27 direct touch, e.g. Sidecar or a touchscreen). No AppKit here so
 // they can be unit tested.
+
+// Touch Mode needs macOS 27. Before that nothing in the app shows it (Settings hides the Touch section and the
+// Touch Mode choices of the key letters). A saved Touch Mode counts as off there but stays saved for macOS 27.
+enum TouchMode {
+    static let systemVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    static func isSupported(macOS version: Int = systemVersion) -> Bool { return version >= 27 }
+    static func isOn(saved: Bool, macOS version: Int = systemVersion) -> Bool { return saved && isSupported(macOS: version) }
+}
 
 // MARK: Physical key sizes (Touch Mode)
 

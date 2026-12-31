@@ -93,7 +93,8 @@ final class ScrollOctaveTests: XCTestCase {
 
     // MARK: the engine
 
-    @MainActor func testScrollingSetsTheOctaveInTouchModeAndZXAreInactive() {
+    @MainActor func testScrollingSetsTheOctaveInTouchModeAndZXAreInactive() throws {
+        try XCTSkipUnless(TouchMode.isSupported(), "Touch Mode needs macOS 27")
         let piano = PianoEngine()
         let saved = (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange, piano.settings.keyboardRange)
         defer { (piano.settings.touchMode, piano.settings.scaleID, piano.settings.transpose, piano.settings.octaveRange, piano.settings.keyboardRange) = saved }
