@@ -36,7 +36,7 @@ final class AutomaticBendTests: XCTestCase {
     }
 
     func testFadeByName() {
-        let fades = ["Clean Guitar", "Lead Guitar", "Banjo", "Fingered Bass", "Slap Bs.", "Upright Bass", "Fretless Bass", "Double Bass", "Orchestral Harp",
+        let fades = ["Clean Guitar", "Lead Guitar", "Banjo", "Fingered Bass", "Slap Bs.", "Upright Bass", "Acoustic Bass", "Acoustic Bs.", "Fretless Bass", "Double Bass", "Orchestral Harp",
                      "Pizzicato Strings", "Violin Pizz", "Koto", "Grand Piano", "FM Electric Piano", "Rhodes", "Harpsichord", "Vibraphone", "12-str.Gt", "Kalimba"]
         let holds = ["Alto Sax", "MutedTrumpet", "Bass Trombone", "French Horns", "Flute", "Bass Clarinet", "Choir Aahs", "Vox", "Violin", "Slow Strings",
                      "Contrabass", "Double Bass Arco", "Hammond 2", "Accordion", "Harmonica", "Blues Harp", "Bagpipe", "Synth Bass 2", "Acid Bass",
