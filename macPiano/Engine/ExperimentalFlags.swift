@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-// Experimental feature flags (About > Experimental Features...). Saved in UserDefaults, all OFF by default.
+// Feature flags, shown in Settings > Flags (called Experimental until 1.1.0 beta 4). Saved in UserDefaults.
 enum FlagCategory: String, CaseIterable {
     case appearance, sound
 

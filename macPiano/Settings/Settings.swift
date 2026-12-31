@@ -123,7 +123,7 @@ struct SettingsView: View {
             appearanceTab.tabItem { Label("Appearance", systemImage: "paintbrush") }
             // Hidden until the About window has been opened once; appears live if Settings is already open.
             if showExperimental {
-                experimentalTab.tabItem { Label("Experimental", systemImage: SymbolCatalog.experimentalTabSymbol) }
+                experimentalTab.tabItem { Label("Flags", systemImage: SymbolCatalog.experimentalTabSymbol) }
             }
         }
         .frame(width: 540, height: 440)
@@ -348,11 +348,11 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    // Experimental feature flags, grouped by category (plain headers). All off by default.
+    // The Flags tab (called Experimental until 1.1.0 beta 4): feature flags, grouped by category (plain headers).
     private var experimentalTab: some View {
         Form {
             Section {
-                Text("These features are experimental. They may change or disappear, and they can behave unexpectedly.")
+                Text("Switches for trying things out. They may change or disappear in later versions.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
