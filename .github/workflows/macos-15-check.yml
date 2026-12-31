@@ -1,0 +1,142 @@
+# Opens the published macPiano on a throwaway Mac with macOS 15 and takes pictures of it. Changes nothing.
+name: macOS 15 check
+on:
+  push:
+    branches: [macos-15-check]
+permissions:
+  contents: read
+env:
+  NEW: 1.1.0-beta4
+  OLD: 1.1.0-beta3
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, name: Apple silicon }
+          - { runner: macos-15-intel, name: Intel }
+    runs-on: ${{ matrix.runner }}
+    name: ${{ matrix.name }}
+    timeout-minutes: 20
+    env:
+      N: ${{ matrix.name }}
+    steps:
+      - name: Tools
+        run: |
+          mkdir -p out/log tool
+          cat > tool/t.swift <<'S'
+          import AppKit
+          let a = CommandLine.arguments
+          func key(_ c: CGKeyCode, _ down: Bool, _ f: CGEventFlags = []) { let e = CGEvent(keyboardEventSource: nil, virtualKey: c, keyDown: down); e?.flags = f; e?.post(tap: .cghidEventTap); usleep(40000) }
+          switch a[1] {
+          case "down": for c in a.dropFirst(2) { key(CGKeyCode(c)!, true) }
+          case "up": for c in a.dropFirst(2) { key(CGKeyCode(c)!, false) }
+          case "cmd": key(CGKeyCode(a[2])!, true, .maskCommand); key(CGKeyCode(a[2])!, false, .maskCommand)
+          case "scroll":   // x y lines
+              CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: Double(a[2])!, y: Double(a[3])!), mouseButton: .left)?.post(tap: .cghidEventTap); usleep(200000)
+              for _ in 0..<abs(Int(a[4])!) { CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int(a[4])! > 0 ? 20 : -20, wheel2: 0, wheel3: 0)?.post(tap: .cghidEventTap); usleep(15000) }
+          case "windows":  // id|title|x|y|w|h of macPiano's windows
+              for w in CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? [] where (w["kCGWindowOwnerName"] as? String ?? "").hasPrefix("macPiano") {
+                  let b = w["kCGWindowBounds"] as? [String: Double] ?? [:]
+                  print("\(w["kCGWindowNumber"] ?? 0)|\(w["kCGWindowName"] ?? "")|\(Int(b["X"] ?? 0))|\(Int(b["Y"] ?? 0))|\(Int(b["Width"] ?? 0))|\(Int(b["Height"] ?? 0))")
+              }
+          case "info": print("screen", NSScreen.main?.frame ?? .zero, "scale", NSScreen.main?.backingScaleFactor ?? 0, "may post events", CGPreflightPostEventAccess(), "may record", CGPreflightScreenCaptureAccess())
+          default: break
+          }
+          S
+          swiftc tool/t.swift -o tool/t
+          cat > tool/lib.sh <<'S'
+          set +e; APP=/Applications/macPiano.app; ID=com.leafcompany.macPiano; T="$PWD/tool/t"; OUT="$PWD/out"
+          osa() { perl -e 'alarm 25; exec @ARGV' osascript -e "$1"; }
+          ui() { osa "tell application \"System Events\" to tell process \"macPiano\" to $1"; }
+          win() { "$T" windows | awk -F'|' -v t="$1" '$2==t && $6>100' | head -1; }
+          shot() { local w; w=$(win "$1" | cut -d'|' -f1); if [ -n "$w" ]; then screencapture -x -o -l "$w" "$OUT/$N - $2.png" && echo "picture: $2 ($(win "$1"))"; else echo "NO WINDOW '$1' for $2"; "$T" windows; screencapture -x "$OUT/$N - whole screen, no $2.png"; fi; }
+          start() { open "$APP"; for i in $(seq 1 40); do sleep 0.5; [ -n "$(win macPiano)" ] && break; done; sleep 2.5; pgrep -x macPiano >/dev/null && echo "running, pid $(pgrep -x macPiano)" || echo "NOT RUNNING"; }
+          stop() { pkill -x macPiano; for i in $(seq 1 20); do pgrep -x macPiano >/dev/null || break; sleep 0.25; done; }
+          S
+          swift --version 2>&1 | head -1
+      - name: This Mac
+        run: |
+          sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; tool/t info; xcodebuild -version | head -1; ls -d /Applications/Xcode*.app
+          echo "--- sound"; system_profiler SPAudioDataType
+      - name: Download, signature, version
+        run: |
+          set -e
+          for v in $NEW $OLD; do curl -sfL -o $v.dmg https://github.com/$GITHUB_REPOSITORY/releases/download/$v/macPiano.dmg; done
+          shasum -a 256 *.dmg; hdiutil verify $NEW.dmg 2>&1 | tail -1
+          mkdir m; hdiutil attach -nobrowse -readonly -mountpoint m $NEW.dmg >/dev/null
+          ditto m/macPiano.app /Applications/macPiano.app; hdiutil detach m >/dev/null
+          P=/Applications/macPiano.app/Contents/Info.plist
+          codesign --verify --deep --strict --verbose=1 /Applications/macPiano.app
+          for k in CFBundleShortVersionString MacPianoPrerelease CFBundleVersion LSMinimumSystemVersion; do echo "$k $(/usr/libexec/PlistBuddy -c "Print $k" $P)"; done
+          lipo -archs /Applications/macPiano.app/Contents/MacOS/macPiano
+      - name: Main window
+        run: |
+          . tool/lib.sh; defaults write $ID s.appearance -int 1; start
+          tool/t windows; screencapture -x "out/$N - first launch, whole screen.png"
+          ps -Ao pid,arch,comm 2>/dev/null | grep macPiano || true; vmmap $(pgrep -x macPiano) 2>/dev/null | grep "Code Type"
+          shot "Identify Your Keyboard" "Identify Your Keyboard"; ui 'key code 53'; sleep 1
+          ui 'set frontmost to true'; shot macPiano "main window, light"
+          tool/t down 0 2 5 11; sleep 0.7; shot macPiano "main window, light, chord held"
+          tool/t down 19; sleep 1.2; shot macPiano "main window, light, chord held and bent up"; tool/t up 19; sleep 0.5
+          tool/t down 18; sleep 1.2; tool/t up 18; tool/t up 0 2 5 11
+          tool/t down 49; sleep 0.3; shot macPiano "main window, light, pedal held"; tool/t up 49
+          ui 'set size of window "macPiano" to {400, 200}'; sleep 1; shot macPiano "main window, light, smallest"
+          ui 'set size of window "macPiano" to {1700, 600}'; sleep 1; shot macPiano "main window, light, large"
+          ui 'get value of every static text of window "macPiano"'; ui 'get entire contents of window "macPiano"' | tr ',' '\n' | head -80 > out/log/main-elements.txt
+          stop; defaults write $ID s.appearance -int 2; start; ui 'key code 53'; ui 'set size of window "macPiano" to {400, 200}'; sleep 1; shot macPiano "main window, dark"
+          tool/t down 0 2 5; sleep 0.7; shot macPiano "main window, dark, chord held"; tool/t up 0 2 5; stop; true
+      - name: Settings and About
+        run: |
+          . tool/lib.sh
+          for m in 1:light 2:dark; do
+            defaults write $ID s.appearance -int ${m%%:*}; start; ui 'key code 53'; ui 'set frontmost to true'
+            tool/t cmd 43; sleep 2
+            for tab in General Keyboard Tuning Appearance; do
+              ui "click button \"$tab\" of toolbar 1 of window 1" >/dev/null; sleep 1.2; shot "$tab" "Settings $tab, ${m##*:}"
+              if [ $tab = Keyboard ] || [ $tab = General ]; then
+                IFS='|' read -r _ _ X Y W H <<< "$(win "$tab")"
+                for part in 2 3 4; do tool/t scroll $((X+W/2)) $((Y+H/2)) -16; sleep 0.7; shot "$tab" "Settings $tab, ${m##*:}, part $part"; done
+              fi
+            done
+            ui 'click menu item "About macPiano" of menu 1 of menu bar item "macPiano" of menu bar 1' >/dev/null; sleep 1.5; shot "About macPiano" "About, ${m##*:}"
+            stop
+          done; true
+      - name: Loaded sounds, scale mode, Touch Mode
+        run: |
+          . tool/lib.sh; defaults write $ID s.appearance -int 1
+          cp /System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls "$HOME/Test Sounds.dls"
+          defaults write $ID soundFontPath "$HOME/Test Sounds.dls"; defaults write $ID recentFonts -array "$HOME/Test Sounds.dls"; defaults write $ID s.scale dorian
+          start; ui 'key code 53'; tool/t down 0 2 5; sleep 0.7; shot macPiano "loaded sounds and a scale"; tool/t up 0 2 5; stop
+          defaults delete $ID s.scale; defaults write $ID s.touchMode -bool true; start; ui 'key code 53'; shot macPiano "Touch Mode"; stop; defaults delete $ID s.touchMode; true
+      - name: Update from the previous beta
+        run: |
+          . tool/lib.sh; defaults delete $ID; defaults write $ID s.appearance -int 1; defaults write $ID s.bendStyle -int 3
+          rm -rf /Applications/macPiano.app; hdiutil attach -nobrowse -readonly -mountpoint m $OLD.dmg >/dev/null; ditto m/macPiano.app $APP; hdiutil detach m >/dev/null
+          # Marked like a browser download that was dragged to Applications and allowed with Open Anyway
+          xattr -r -w com.apple.quarantine "01c3;$(printf %x $(date +%s));Safari;" $APP; xattr -p com.apple.quarantine $APP
+          B=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' $APP/Contents/Info.plist); echo "before: $B"
+          start; ps -Ao command | grep '[m]acPiano.app/Contents/MacOS' || true
+          ui 'key code 53' ; sleep 4; tool/t windows
+          [ -n "$(win 'Software Update')" ] || { ui 'click menu item "Check for Updates…" of menu 1 of menu bar item "macPiano" of menu bar 1'; sleep 5; echo "opened from the menu"; }
+          shot "Software Update" "Software Update"
+          ui 'get name of every button of window "Software Update"'; ui 'click button "Update" of window "Software Update"'
+          for i in $(seq 1 60); do sleep 1; [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' $APP/Contents/Info.plist 2>/dev/null)" != "$B" ] && break; done; sleep 6
+          echo "after: $(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' $APP/Contents/Info.plist), bend style $(defaults read $ID s.bendStyle), running: $(pgrep -x macPiano)"
+          codesign --verify --deep --strict $APP && echo "signature ok"; xattr -p com.apple.quarantine $APP 2>&1 | sed 's/^/quarantine: /'
+          tool/t windows; shot macPiano "after the update"; screencapture -x "out/$N - after the update, whole screen.png"; stop; true
+      - name: Logs
+        if: always()
+        run: |
+          log show --last 20m --info --style compact --predicate 'process == "macPiano"' > out/log/all.txt 2>/dev/null || true
+          grep -E '^[^ ]+ [^ ]+ +(E|F) ' out/log/all.txt > out/log/errors.txt || true; wc -l out/log/*.txt
+          cut -c 25- out/log/errors.txt | sed -E 's/\[[0-9]+:[0-9a-f]+\]//; s/0x[0-9a-f]+/0x/g; s/[0-9]{3,}/N/g' | sort | uniq -c | sort -rn | head -50
+          echo "--- crash reports"; ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | grep -i macpiano || echo none
+          cp ~/Library/Logs/DiagnosticReports/*acPiano* out/log/ 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: out
+          retention-days: 5
