@@ -21,6 +21,7 @@
 		1FAE4C87D08B2EBC3D0F99AE /* AutomaticBendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 665E044672177A1BCFEF8384 /* AutomaticBendTests.swift */; };
 		2204411983FEBB3B4018407C /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7B1C47F2114242E8EC73456 /* AboutView.swift */; };
 		2293337F0E8A436675D75009 /* Sparkle-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 4A379D3D1D4784DFBCD31D1E /* Sparkle-LICENSE.txt */; };
+		266FB79BAE51600C1E936FD4 /* HighStrings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A280E7E930AA7E28C369FCE /* HighStrings.swift */; };
 		2C889F63D708BA4DC4ABA450 /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */; };
 		2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */; };
 		2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */; };
@@ -80,6 +81,7 @@
 		F3AF0BC62A97FAD95EFF3BCF /* GuitarBendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 984141F12D506B365E796DD0 /* GuitarBendTests.swift */; };
 		F5745AC1CE045508F86E6BB3 /* MacPianoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9324B85A40A9442A52AB97 /* MacPianoApp.swift */; };
 		F5DCC7D3A860653B30DA9116 /* Icon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 483061DB34863A833EBAD2FD /* Icon.icon */; };
+		FE2B21D1EA3B882763BC3EA9 /* HighStringsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97E396034257ACB3A58AFBE8 /* HighStringsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -107,6 +109,7 @@
 		25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatencyTests.swift; sourceTree = "<group>"; };
 		270803388F4413E01244D603 /* KeyboardTypeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardTypeTests.swift; sourceTree = "<group>"; };
 		28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordNamerTests.swift; sourceTree = "<group>"; };
+		2A280E7E930AA7E28C369FCE /* HighStrings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighStrings.swift; sourceTree = "<group>"; };
 		2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scales.swift; sourceTree = "<group>"; };
 		2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReaderTests.swift; sourceTree = "<group>"; };
 		2C65F47CD186B404E7CAE171 /* macPianoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = macPianoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -136,6 +139,7 @@
 		964321DD10EC2165657C219E /* InstrumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstrumentPicker.swift; sourceTree = "<group>"; };
 		976FA007C4997173A2D261A7 /* MemoryDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDefaults.swift; sourceTree = "<group>"; };
 		97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBend.swift; sourceTree = "<group>"; };
+		97E396034257ACB3A58AFBE8 /* HighStringsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HighStringsTests.swift; sourceTree = "<group>"; };
 		984141F12D506B365E796DD0 /* GuitarBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuitarBendTests.swift; sourceTree = "<group>"; };
 		9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBendTests.swift; sourceTree = "<group>"; };
 		9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatency.swift; sourceTree = "<group>"; };
@@ -201,6 +205,7 @@
 				B551BC0162EC9377A876EE1A /* ConnectedKeyboards.swift */,
 				7E5163BE4872077A64820BC3 /* ExperimentalFlags.swift */,
 				B61585B67390BC29D6BA87B2 /* GuitarBend.swift */,
+				2A280E7E930AA7E28C369FCE /* HighStrings.swift */,
 				C75AD24179426458EF6CDAD3 /* KeyboardRange.swift */,
 				3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */,
 				8E97542B1FC1691949819548 /* KeyInputPolicy.swift */,
@@ -322,6 +327,7 @@
 				28A9CE72FCD98C7C1FA101E1 /* ChordNamerTests.swift */,
 				F70DE700E4A7988B9F13EFEF /* ExperimentalTests.swift */,
 				984141F12D506B365E796DD0 /* GuitarBendTests.swift */,
+				97E396034257ACB3A58AFBE8 /* HighStringsTests.swift */,
 				1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */,
 				BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */,
 				F198E657B5CC19975702C071 /* KeyboardRangeTests.swift */,
@@ -491,6 +497,7 @@
 				CD47C3968B7DE6F00ADD0DFB /* Controls.swift in Sources */,
 				BA37357E3CC4C430CA3186C9 /* ExperimentalFlags.swift in Sources */,
 				C27F862D8E9494C5740496DC /* GuitarBend.swift in Sources */,
+				266FB79BAE51600C1E936FD4 /* HighStrings.swift in Sources */,
 				C201702FB85247DB6B4ED561 /* InstrumentPicker.swift in Sources */,
 				CB7C54AD12C3CF027AA6E83A /* KeyInputPolicy.swift in Sources */,
 				D7BB7096F01BCEA484A652D6 /* KeyMap.swift in Sources */,
@@ -535,6 +542,7 @@
 				95BD8B43F378EBFC0C1570A0 /* ChordNamerTests.swift in Sources */,
 				458ACD1F1BEED0695AB9F313 /* ExperimentalTests.swift in Sources */,
 				F3AF0BC62A97FAD95EFF3BCF /* GuitarBendTests.swift in Sources */,
+				FE2B21D1EA3B882763BC3EA9 /* HighStringsTests.swift in Sources */,
 				38737AE65F83EBD72FB1F837 /* ISOKeysTests.swift in Sources */,
 				56EE63A2E17C84E63FA2D235 /* JISKeysTests.swift in Sources */,
 				01AB31B69AB73DB11B8C5ADB /* KeyInputPolicyTests.swift in Sources */,

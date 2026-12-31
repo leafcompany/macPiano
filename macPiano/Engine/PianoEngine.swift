@@ -76,7 +76,7 @@ final class PianoEngine: ObservableObject {
     @Published var midiDevices: [MIDIInputInfo] = []
     let settings = AppSettings()
     private var cancellables = Set<AnyCancellable>()
-    private var sounding: [Int: (pitch: Int, lane: Int)] = [:]
+    private var sounding: [Int: (pitch: Int, lane: Int, sampler: Int)] = [:]
     private var pedalRinging = [false, false]   // lanes with notes that only the pedal keeps sounding
     private var menuTracking = false
 
@@ -84,7 +84,11 @@ final class PianoEngine: ObservableObject {
     private(set) var soundFontURL: URL? = nil
 
     private let engine = AVAudioEngine()
-    private let samplers = [AVAudioUnitSampler(), AVAudioUnitSampler()]   // the same sound twice, see BendLanes; the samples are shared in memory
+    // The same sound twice, see BendLanes; the samples are shared in memory. The last two are for the high strings of an acoustic
+    // piano (HighStrings), also one for each lane.
+    private let samplers = (0..<4).map { _ in AVAudioUnitSampler() }
+    private(set) var highStrings = false     // the last two are loaded and used
+    private var highPiano: String?           // the piano they hold; only used on loadQueue
     private let loadQueue = DispatchQueue(label: "macpiano.soundfont", qos: .userInitiated)
     private var heldKeys: [UInt16: Int] = [:]
     private var downKeys = Set<UInt16>()
@@ -234,20 +238,36 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sound banks and presets
 
-    private func performLoad(_ p: Preset, from url: URL) -> (ok: Bool, message: String) {
+    private func performLoad(_ p: Preset, from url: URL, acousticPiano: Bool) -> (ok: Bool, message: String, highStrings: Bool) {
         let attempts = [(p.msb, p.lsb), (0x79, 0), (0, 0)]
         var lastError = ""
         for (n, a) in attempts.enumerated() {
             do {
-                for sampler in samplers {
+                let load = { (sampler: AVAudioUnitSampler) in
                     try sampler.loadSoundBankInstrument(at: url, program: UInt8(p.program), bankMSB: UInt8(a.0), bankLSB: UInt8(a.1))
                 }
-                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping")
+                for sampler in samplers[0..<2] { try load(sampler) }
+                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", loadHighStrings(load, piano: acousticPiano ? "\(url.path) \(a.0) \(a.1) \(p.program)" : nil))
             } catch {
                 lastError = error.localizedDescription
             }
         }
-        return (false, "Could not load " + url.lastPathComponent + ": " + lastError)
+        return (false, "Could not load " + url.lastPathComponent + ": " + lastError, false)
+    }
+
+    // An acoustic piano also gets its high strings. They stay loaded for the next time: every change of a sampler's state
+    // keeps a little memory, so only another piano loads them again.
+    private func loadHighStrings(_ load: (AVAudioUnitSampler) throws -> Void, piano: String?) -> Bool {
+        samplers[2...].forEach { $0.sendController(120, withValue: 0, onChannel: 0) }   // the old sound's notes end here, as in the others
+        guard let piano = piano else { return false }
+        if piano == highPiano { return true }
+        highPiano = nil
+        for sampler in samplers[2...] {
+            guard (try? load(sampler)) != nil, let state = sampler.auAudioUnit.fullState.flatMap(HighStrings.soften) else { return false }
+            sampler.auAudioUnit.fullState = state
+        }
+        highPiano = piano
+        return true
     }
 
     // Opens a bank file (nil = built-in Apple GM), reads its preset list, loads one preset.
@@ -266,10 +286,12 @@ final class PianoEngine: ObservableObject {
             if let p = preferred, let found = list.firstIndex(where: { $0.msb == p.0 && $0.lsb == p.1 && $0.program == p.2 }) {
                 index = found
             }
-            let result = self.performLoad(list[index], from: target)
+            let piano = HighStrings.isAcousticPiano(list[index], builtIn: url == nil, generalMIDI: AutomaticBend.isGeneralMIDI(list))
+            let result = self.performLoad(list[index], from: target, acousticPiano: piano)
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
+                    self.highStrings = result.highStrings
                     self.noteState.chord.pedalUp()   // the old sound's ringing notes are gone
                     self.presets = list
                     self.presetIndex = index
@@ -297,13 +319,15 @@ final class PianoEngine: ObservableObject {
         guard i >= 0 && i < presets.count else { return }
         let p = presets[i]
         let url = soundFontURL ?? PianoEngine.appleGM
+        let piano = HighStrings.isAcousticPiano(p, builtIn: isBuiltInBank, generalMIDI: generalMIDIBank)
         isLoading = true
         loadQueue.async { [weak self] in
             guard let self = self else { return }
-            let result = self.performLoad(p, from: url)
+            let result = self.performLoad(p, from: url, acousticPiano: piano)
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
+                    self.highStrings = result.highStrings
                     self.noteState.chord.pedalUp()
                     self.presetIndex = i
                     self.statusMessage = result.message
@@ -540,15 +564,16 @@ final class PianoEngine: ObservableObject {
         // Every source (keys, mouse, touch, MIDI) ends up here, so the harpsichord lock covers them all.
         let vel = VelocityPolicy.effective(requested: v ?? velocity, locked: levels.velocityLocked)
         if let old = sounding[note] {
-            samplers[old.lane].stopNote(UInt8(old.pitch), onChannel: 0)
+            samplers[old.sampler].stopNote(UInt8(old.pitch), onChannel: 0)
             if pedal.isDown { pedalRinging[old.lane] = true }
         }
         let s = note + settings.transpose
         if s >= 0 && s <= 127 {
             let lane = lanes.laneForNote(ringing: ringingLanes, now: ProcessInfo.processInfo.systemUptime)
             sendBends()   // a lane that was still bent is in tune before the note starts
-            samplers[lane].startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
-            sounding[note] = (s, lane)
+            let sampler = highStrings && s >= HighStrings.first ? lane + 2 : lane
+            samplers[sampler].startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
+            sounding[note] = (s, lane, sampler)
             noteState.chord.noteOn(note, pitch: s, pedalDown: pedal.isDown, locked: pedal.locked, now: ProcessInfo.processInfo.systemUptime)
         }
         activeNotes.insert(note)
@@ -557,7 +582,7 @@ final class PianoEngine: ObservableObject {
     func noteOff(_ note: Int) {
         guard note >= 0 && note <= 127 else { return }
         if let s = sounding.removeValue(forKey: note) {
-            samplers[s.lane].stopNote(UInt8(s.pitch), onChannel: 0)
+            samplers[s.sampler].stopNote(UInt8(s.pitch), onChannel: 0)
             if pedal.isDown { pedalRinging[s.lane] = true }
         }
         noteState.chord.noteOff(note, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
@@ -595,7 +620,7 @@ final class PianoEngine: ObservableObject {
 
     func panic(keepLock: Bool = false) {
         for s in sounding.values {
-            samplers[s.lane].stopNote(UInt8(s.pitch), onChannel: 0)
+            samplers[s.sampler].stopNote(UInt8(s.pitch), onChannel: 0)
         }
         sounding.removeAll()
         pedalRinging = [false, false]
@@ -694,13 +719,14 @@ final class PianoEngine: ObservableObject {
 
     // Sends each lane's bend to its sampler, only when it changed.
     private func sendBends() {
-        for (i, g) in lanes.gains.enumerated() where Float(g) != samplers[i].volume { samplers[i].volume = Float(g) }
+        for (i, sampler) in samplers.enumerated() where sampler.volume != Float(lanes.gains[i % 2]) { sampler.volume = Float(lanes.gains[i % 2]) }
         for (i, value) in lanes.values.enumerated() {
             let v = value * Double(bendRange) / Double(sentRange)
             let raw = 8192 + Int((v * (v >= 0 ? 8191 : 8192)).rounded())
             if raw == lastRawBend[i] { continue }
             lastRawBend[i] = raw
             samplers[i].sendPitchBend(UInt16(raw), onChannel: 0)
+            samplers[i + 2].sendPitchBend(UInt16(raw), onChannel: 0)
         }
     }
 
