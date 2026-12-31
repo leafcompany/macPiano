@@ -155,4 +155,50 @@ final class HighStringsTests: XCTestCase {
         XCTAssertTrue(PianoStereo.spread(&layers))
         XCTAssertEqual((layers[0]["Connections"] as? [[String: Any]])?.count, 1)
     }
+
+    func testChurchOrgansGoByNumberAndName() {
+        for program in 0..<128 {
+            XCTAssertEqual(OrganStereo.isChurchOrgan(preset("x", program), builtIn: true, generalMIDI: true), program == 19, "\(program)")
+        }
+        for name in ["Church Organ", "Pipe Organ 2", "Cathedral Organ"] { XCTAssertTrue(OrganStereo.isChurchOrgan(preset(name, 5), builtIn: false, generalMIDI: false), name) }
+        for name in ["Rock Organ", "Hammond 1", "Reed Organ", "Church Bells", "Pan Pipes"] { XCTAssertFalse(OrganStereo.isChurchOrgan(preset(name, 19), builtIn: false, generalMIDI: true), name) }
+    }
+
+    // Apple's church organ, silently: C side left, C# side right, the biggest pipes outside, as loud as before.
+    func testChurchOrganPipesHaveTheirPlace() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 441))
+        func levels(stereo: Bool) throws -> [(left: Double, right: Double, mono: Double)] {
+            let engine = AVAudioEngine(), sampler = AVAudioUnitSampler()
+            engine.attach(sampler)
+            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 441)
+            engine.connect(sampler, to: engine.mainMixerNode, format: format)
+            try engine.start()
+            try sampler.loadSoundBankInstrument(at: PianoEngine.appleGM, program: 19, bankMSB: 0x79, bankLSB: 0)
+            if stereo { sampler.auAudioUnit.fullState = try XCTUnwrap(sampler.auAudioUnit.fullState.flatMap { SamplerState.edit($0, OrganStereo.spread) }) }
+            return try [36, 37, 52, 53, 60, 61, 73, 74, 96, 97].map { note in
+                var left = 0.0, right = 0.0, mono = 0.0
+                for step in 0..<90 {
+                    if step == 0 { sampler.startNote(UInt8(note), withVelocity: 100, onChannel: 0) }
+                    if step == 20 { sampler.stopNote(UInt8(note), onChannel: 0) }
+                    _ = try engine.renderOffline(441, to: buffer)
+                    let data = try XCTUnwrap(buffer.floatChannelData)
+                    for i in 0..<441 {
+                        let l = Double(data[0][i]), r = Double(data[1][i])
+                        left += l * l; right += r * r; mono += (l + r) * (l + r) / 4
+                    }
+                }
+                return (left, right, mono)
+            }
+        }
+        let plain = try levels(stereo: false), stereo = try levels(stereo: true)
+        let leans = stereo.map { 10 * log10($0.right / $0.left) }
+        for (i, lean) in leans.enumerated() {
+            XCTAssertEqual(10 * log10((stereo[i].left + stereo[i].right) / (plain[i].left + plain[i].right)), 0, accuracy: 0.1)
+            XCTAssertEqual(10 * log10(stereo[i].mono / plain[i].mono), 0, accuracy: 1)
+            XCTAssertEqual(lean < 0, [36, 37, 52, 53, 60, 61, 73, 74, 96, 97][i] % 2 == 0)
+        }
+        XCTAssertGreaterThan(abs(leans[0]), abs(leans[4]))
+        XCTAssertGreaterThan(abs(leans[4]), abs(leans[8]))
+    }
 }
