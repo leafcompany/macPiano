@@ -23,13 +23,13 @@ enum PianoStereo {
     }
 }
 
-// What acoustic pianos get, from Settings > Flags.
+// What acoustic pianos get: both, unless Settings > Flags disables them.
 struct PianoOptions: Equatable {
     var stereo: Bool
     var ring: Bool
 
     static var current: PianoOptions {
-        return PianoOptions(stereo: ExperimentalFlags.shared.isOn(.pianoStereo), ring: ExperimentalFlags.shared.isOn(.highStrings))
+        return PianoOptions(stereo: !ExperimentalFlags.shared.isOn(.monoPianos), ring: !ExperimentalFlags.shared.isOn(.dampHighStrings))
     }
 }
 

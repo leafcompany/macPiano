@@ -66,7 +66,7 @@ final class AppSettings: ObservableObject {
         if let v = u.object(forKey: "s.velocityStep") as? Int { velocityStep = v }
         if let v = u.object(forKey: "s.bendSpeed") as? Double { bendSpeed = BendSpeed.nearest(v) }
         if let v = u.object(forKey: BendStyle.key) as? Int { bendStyle = BendStyle(rawValue: v) ?? .automatic }
-        ["x.guitarBends", "x.guitarBendStyle"].forEach { u.removeObject(forKey: $0) }   // the experimental switch of build 349
+        ["x.guitarBends", "x.guitarBendStyle", "x.pianoStereo", "x.highStrings"].forEach { u.removeObject(forKey: $0) }   // switches of builds 349 and 397
         if let v = u.object(forKey: "s.sustainKey") as? Int { sustainKey = v }
         if let v = u.object(forKey: "s.octaveRange") as? Int { octaveRange = v }
         if let v = u.object(forKey: "s.keyboardRange") as? Int, KeyboardRange(rawValue: v) != nil { keyboardRange = v }

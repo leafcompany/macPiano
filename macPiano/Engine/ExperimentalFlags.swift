@@ -1,7 +1,8 @@
 import Foundation
 import Combine
 
-// Feature flags, shown in Settings > Flags (called Experimental until 1.1.0 beta 4). Saved in UserDefaults.
+// Feature flags, shown in Settings > Flags (called Experimental until 1.1.0 beta 4). Saved in UserDefaults, all OFF by
+// default: a feature that is on anyway gets a flag that disables it.
 enum FlagCategory: String, CaseIterable {
     case appearance, sound
 
@@ -17,14 +18,14 @@ enum ExperimentalFlag: String, CaseIterable {
     case liquidGlassSwitches
     case logoSymbol
     case harpsichordVelocity
-    case pianoStereo
-    case highStrings
+    case monoPianos
+    case dampHighStrings
 
     var key: String { "x." + rawValue }
     var category: FlagCategory {
         switch self {
         case .liquidGlassSwitches, .logoSymbol: return .appearance
-        case .harpsichordVelocity, .pianoStereo, .highStrings: return .sound
+        case .harpsichordVelocity, .monoPianos, .dampHighStrings: return .sound
         }
     }
     var title: String {
@@ -32,8 +33,8 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "Liquid Glass Sustain & Scroll switch"
         case .logoSymbol: return "Use an SF Symbol as the logo"
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
-        case .pianoStereo: return "Stereo pianos"
-        case .highStrings: return "Let high piano notes ring"
+        case .monoPianos: return "Disable stereo pianos"
+        case .dampHighStrings: return "Disable ringing high notes"
         }
     }
     var summary: String {
@@ -41,8 +42,8 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "The switch button turns into clear Liquid Glass while you press it."
         case .logoSymbol: return "Replaces the macPiano logo in the main window with an SF Symbol of your choice."
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
-        case .pianoStereo: return "Low notes lean left, high notes lean right."
-        case .highStrings: return "The highest strings of an acoustic piano have no dampers."
+        case .monoPianos: return "Plays acoustic pianos in mono."
+        case .dampHighStrings: return "Stops the highest piano notes as soon as you let go."
         }
     }
     // Needs macOS 26 or later (Liquid Glass).
@@ -51,11 +52,9 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol, .pianoStereo, .highStrings: return true
+        case .harpsichordVelocity, .logoSymbol, .monoPianos, .dampHighStrings: return true
         }
     }
-    // The two piano switches are on until they are switched off, the others the other way round.
-    var isOnByDefault: Bool { self == .pianoStereo || self == .highStrings }
     var unavailableReason: String? {
         isAvailable ? nil : "Needs macOS 26 or later."
     }
@@ -77,7 +76,7 @@ final class ExperimentalFlags: ObservableObject {
         self.defaults = defaults
         unlocked = defaults.bool(forKey: ExperimentalFlags.unlockedKey)
         logoSymbolName = SymbolCatalog.effective(defaults.string(forKey: ExperimentalFlags.logoSymbolKey))
-        for f in ExperimentalFlag.allCases { values[f.key] = defaults.object(forKey: f.key) == nil ? f.isOnByDefault : defaults.bool(forKey: f.key) }
+        for f in ExperimentalFlag.allCases { values[f.key] = defaults.bool(forKey: f.key) }
     }
 
     // A flag that is not available on this system is always off, whatever was saved.
