@@ -1,4 +1,4 @@
-# Builds this branch, then opens the app on throwaway Macs with macOS 15, 26 and 27, plays it and takes pictures.
+# Builds this branch, then opens the app on throwaway Macs with macOS 15 and 26, plays it and takes pictures.
 name: macOS 15 check
 on:
   push:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26   # xcode-27 Macs don't start at the moment (actions/runner-images issue 15616)
     name: Build
     timeout-minutes: 20
     steps:
@@ -17,27 +17,35 @@ jobs:
       - name: Build macPiano (universal)
         run: |
           set -eo pipefail
-          for x in 27.3.0 27.2.0; do [ -d /Applications/Xcode_$x.app ] && export DEVELOPER_DIR=/Applications/Xcode_$x.app/Contents/Developer && break; done
           xcodebuild -version; sw_vers -productVersion
           echo 899 > Config/build-number   # a throwaway build number, higher than every release
+          # Xcode 26 doesn't know three macOS 27 touch functions. They never run on macOS 15 and 26, so this test build leaves them out.
+          sed -i '' 's/return NSScreen.screens.contains { $0.touchCapabilities.contains(.multiTouch) }/return false/; /exclusiveGestureBehavior = .notExclusive$/d' macPiano/Views/TouchBridge.swift
+          sed -i '' '/inputKinds: .pointer/d' macPiano/Views/PianoKeyboard.swift
+          git diff --stat
           xcodebuild -project macPiano.xcodeproj -scheme macPiano -configuration Release -derivedDataPath dd -destination 'generic/platform=macOS' \
-            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build > build.log 2>&1 || { grep -E "error:|FAILED" build.log | head -30; tail -30 build.log; exit 1; }
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build > build.log 2>&1 || { grep -E "error:|FAILED" build.log | sort -u | head -30; tail -15 build.log; exit 1; }
           A=dd/Build/Products/Release/macPiano.app; codesign --verify --deep --strict $A; lipo -archs $A/Contents/MacOS/macPiano
           ditto -c -k --keepParent $A macPiano.zip
-      - name: Build the unit tests
-        run: |
-          set -eo pipefail
-          for x in 27.3.0 27.2.0; do [ -d /Applications/Xcode_$x.app ] && export DEVELOPER_DIR=/Applications/Xcode_$x.app/Contents/Developer && break; done
-          xcodebuild -project macPiano.xcodeproj -scheme macPiano -derivedDataPath dt -destination 'platform=macOS' build-for-testing > test.log 2>&1 || { grep -E "error:|FAILED" test.log | head; exit 1; }
-          ditto -c -k --keepParent dt/Build/Products tests.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
-          path: |
-            macPiano.zip
-            tests.zip
+          path: macPiano.zip
           retention-days: 1
           if-no-files-found: error
+  unit:
+    runs-on: macos-26
+    name: Unit tests on macOS 26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          sed -i '' 's/return NSScreen.screens.contains { $0.touchCapabilities.contains(.multiTouch) }/return false/; /exclusiveGestureBehavior = .notExclusive$/d' macPiano/Views/TouchBridge.swift
+          sed -i '' '/inputKinds: .pointer/d' macPiano/Views/PianoKeyboard.swift
+          xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test > ut.log 2>&1; R=$?
+          grep -E "error:|skipped|Executed|TEST " ut.log | sort -u | tail -40; exit $R
   check:
     needs: build
     strategy:
@@ -46,9 +54,8 @@ jobs:
         include:
           - { runner: macos-15, name: macOS 15 Apple silicon, at: "28 144 490 598 122 56" }
           - { runner: macos-15-intel, name: macOS 15 Intel, at: "28 144 490 598 122 56" }
-          - { runner: macos-26, name: macOS 26 Apple silicon, at: "30 150 467 580 126 60", tests: yes }
+          - { runner: macos-26, name: macOS 26 Apple silicon, at: "30 150 467 580 126 60" }
           - { runner: macos-26-intel, name: macOS 26 Intel, at: "30 150 467 580 126 60" }
-          - { runner: xcode-27, name: macOS 27 Apple silicon, at: "30 150 467 580 126 60", beta4: yes }
     runs-on: ${{ matrix.runner }}
     name: ${{ matrix.name }}
     timeout-minutes: 25
@@ -136,18 +143,6 @@ jobs:
           at macPiano 300 330; sleep 1; echo "saved Touch Mode after a mouse click: $(defaults read $ID s.touchMode)"; shot macPiano "Touch Mode saved as on, after a click"; stop
           S
           bash tool/tour.sh "$N"
-      - name: The same with Beta 4, to compare
-        if: matrix.beta4
-        run: |
-          rm -rf /Applications/macPiano.app; mkdir -p m; curl -sfL -o b4.dmg https://github.com/$GITHUB_REPOSITORY/releases/download/1.1.0-beta4/macPiano.dmg
-          hdiutil attach -nobrowse -readonly -mountpoint m b4.dmg >/dev/null; ditto m/macPiano.app /Applications/macPiano.app; hdiutil detach m >/dev/null
-          bash tool/tour.sh "Beta 4 on $N"
-      - name: Unit tests
-        if: matrix.tests
-        continue-on-error: true
-        run: |
-          mkdir ut; ditto -x -k app/tests.zip ut; R=$(ls ut/Products/*.xctestrun); echo "$R"; xcodebuild -version
-          xcodebuild test-without-building -xctestrun "$R" -destination 'platform=macOS' > ut.log 2>&1; grep -E "error:|skipped|Executed|TEST|rror" ut.log | tail -30
       - name: Crash reports
         if: always()
         run: ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | grep -i macpiano || echo none
