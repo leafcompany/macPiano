@@ -1,4 +1,4 @@
-# Builds this branch, then opens the app on throwaway Macs with macOS 15 (and one with 26) and takes pictures of the four small buttons.
+# Builds this branch, then opens the app on throwaway Macs with macOS 15, 26 and 27, plays it and takes pictures.
 name: macOS 15 check
 on:
   push:
@@ -24,10 +24,18 @@ jobs:
             ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO build > build.log 2>&1 || { grep -E "error:|FAILED" build.log | head -30; tail -30 build.log; exit 1; }
           A=dd/Build/Products/Release/macPiano.app; codesign --verify --deep --strict $A; lipo -archs $A/Contents/MacOS/macPiano
           ditto -c -k --keepParent $A macPiano.zip
+      - name: Build the unit tests
+        run: |
+          set -eo pipefail
+          for x in 27.3.0 27.2.0; do [ -d /Applications/Xcode_$x.app ] && export DEVELOPER_DIR=/Applications/Xcode_$x.app/Contents/Developer && break; done
+          xcodebuild -project macPiano.xcodeproj -scheme macPiano -derivedDataPath dt -destination 'platform=macOS' build-for-testing > test.log 2>&1 || { grep -E "error:|FAILED" test.log | head; exit 1; }
+          ditto -c -k --keepParent dt/Build/Products tests.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app
-          path: macPiano.zip
+          path: |
+            macPiano.zip
+            tests.zip
           retention-days: 1
           if-no-files-found: error
   check:
@@ -36,12 +44,14 @@ jobs:
       fail-fast: false
       matrix:   # where the middle of the four buttons is in the smallest window: x of minus, plus, down, up; y of the two rows
         include:
-          - { runner: macos-15, name: Apple silicon, at: "28 144 490 598 122 56" }
-          - { runner: macos-15-intel, name: Intel, at: "28 144 490 598 122 56" }
-          - { runner: macos-26-intel, name: Intel macOS 26, at: "30 150 467 580 126 60" }
+          - { runner: macos-15, name: macOS 15 Apple silicon, at: "28 144 490 598 122 56" }
+          - { runner: macos-15-intel, name: macOS 15 Intel, at: "28 144 490 598 122 56" }
+          - { runner: macos-26, name: macOS 26 Apple silicon, at: "30 150 467 580 126 60", tests: yes }
+          - { runner: macos-26-intel, name: macOS 26 Intel, at: "30 150 467 580 126 60" }
+          - { runner: xcode-27, name: macOS 27 Apple silicon, at: "30 150 467 580 126 60", beta4: yes }
     runs-on: ${{ matrix.runner }}
     name: ${{ matrix.name }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       N: ${{ matrix.name }}
       AT: ${{ matrix.at }}
@@ -93,17 +103,51 @@ jobs:
           set -e
           sw_vers -productVersion; uname -m
           ditto -x -k app/macPiano.zip /Applications; codesign --verify --deep --strict /Applications/macPiano.app && echo "signature ok"
-      - name: The four small buttons
+      - name: Play it
         run: |
-          . tool/lib.sh; read -r MINUS PLUS DOWN UP Y1 Y2 <<< "$AT"
+          cat > tool/tour.sh <<'S'
+          . tool/lib.sh; N="$1"; read -r MINUS PLUS DOWN UP Y1 Y2 <<< "$AT"
+          fresh() { defaults delete $ID 2>/dev/null; defaults write $ID s.updateCheck -int 3; defaults write $ID s.experimentalUnlocked -bool true; defaults write $ID s.appearance -int $1; }
+          small() { ui 'set frontmost to true' >/dev/null; ui 'set size of window "macPiano" to {400, 200}' >/dev/null; sleep 1; }
           for m in 1:light 2:dark; do
-            defaults delete $ID 2>/dev/null; defaults write $ID s.appearance -int ${m%%:*}; defaults write $ID s.updateCheck -int 3
-            start; ui 'key code 53'; ui 'set frontmost to true'; ui 'set size of window "macPiano" to {400, 200}'; sleep 1
-            shot macPiano "${m##*:}"
-            at macPiano $PLUS $Y1; at macPiano $UP $Y2; shot macPiano "${m##*:}, after + and up"
-            at macPiano $MINUS $Y1; at macPiano $DOWN $Y2; shot macPiano "${m##*:}, after - and down"
-            defaults write $ID s.scale dorian; stop; start; ui 'set frontmost to true'; sleep 1; shot macPiano "${m##*:}, scale on"; stop
-          done; true
+            c=${m##*:}; fresh ${m%%:*}; start; ui 'key code 53'; small; shot macPiano "main window, $c"
+            at macPiano $PLUS $Y1; at macPiano $UP $Y2; shot macPiano "after a click on + and up, $c"
+            at macPiano $MINUS $Y1; at macPiano $DOWN $Y2; shot macPiano "after a click on - and down, $c"
+            tool/t down 0 2 5 11; sleep 0.7; shot macPiano "chord held, $c"; tool/t up 0 2 5 11
+            tool/t down 49; sleep 0.2; for k in 0 2 5; do tool/t down $k; sleep 0.1; tool/t up $k; done; sleep 0.4; shot macPiano "pedal held, notes let go, $c"; tool/t up 49
+            tool/t cmd 43; sleep 2
+            for tab in General Keyboard Tuning Appearance Experimental; do
+              ui "click button \"$tab\" of toolbar 1 of window 1" >/dev/null; sleep 1.2; shot "$tab" "Settings $tab, $c"
+              if [ $tab = Keyboard ]; then
+                IFS='|' read -r _ _ X Y W H <<< "$(win "$tab")"
+                for part in 2 3 4 5; do tool/t scroll $((X+W/2)) $((Y+H/2)) -16; sleep 0.8; shot "$tab" "Settings $tab, $c, part $part"; done
+              fi
+            done
+            ui 'click menu item "About macPiano" of menu 1 of menu bar item "macPiano" of menu bar 1' >/dev/null; sleep 1.5; shot "About macPiano" "About, $c"; stop
+          done
+          for b in 0:Automatic 1:Linear 2:String 3:Natural; do
+            fresh 1; defaults write $ID s.bendStyle -int ${b%%:*}; defaults write $ID presetProgram -int 29; start; small
+            tool/t down 0; sleep 0.2; tool/t down 19; sleep 1; shot macPiano "${b##*:} bend held up"; tool/t up 19; sleep 0.8; shot macPiano "${b##*:} bend let go"; tool/t down 18; sleep 1; tool/t up 18 0; stop
+          done
+          cp /System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls "$HOME/Test Sounds.dls"
+          fresh 1; defaults write $ID soundFontPath "$HOME/Test Sounds.dls"; defaults write $ID recentFonts -array "$HOME/Test Sounds.dls"; defaults write $ID s.scale dorian
+          start; small; tool/t down 0 2 5; sleep 0.7; shot macPiano "loaded sounds and a scale"; tool/t up 0 2 5; stop
+          fresh 1; defaults write $ID s.touchMode -bool true; defaults write $ID s.modeSwitch -int 1; start; small; shot macPiano "Touch Mode saved as on"
+          at macPiano 300 330; sleep 1; echo "saved Touch Mode after a mouse click: $(defaults read $ID s.touchMode)"; shot macPiano "Touch Mode saved as on, after a click"; stop
+          S
+          bash tool/tour.sh "$N"
+      - name: The same with Beta 4, to compare
+        if: matrix.beta4
+        run: |
+          rm -rf /Applications/macPiano.app; mkdir -p m; curl -sfL -o b4.dmg https://github.com/$GITHUB_REPOSITORY/releases/download/1.1.0-beta4/macPiano.dmg
+          hdiutil attach -nobrowse -readonly -mountpoint m b4.dmg >/dev/null; ditto m/macPiano.app /Applications/macPiano.app; hdiutil detach m >/dev/null
+          bash tool/tour.sh "Beta 4 on $N"
+      - name: Unit tests
+        if: matrix.tests
+        continue-on-error: true
+        run: |
+          mkdir ut; ditto -x -k app/tests.zip ut; R=$(ls ut/Products/*.xctestrun); echo "$R"; xcodebuild -version
+          xcodebuild test-without-building -xctestrun "$R" -destination 'platform=macOS' > ut.log 2>&1; grep -E "error:|skipped|Executed|TEST|rror" ut.log | tail -30
       - name: Crash reports
         if: always()
         run: ls ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports 2>/dev/null | grep -i macpiano || echo none
