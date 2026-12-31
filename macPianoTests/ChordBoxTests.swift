@@ -12,6 +12,7 @@ final class ChordBoxTests: XCTestCase {
         let piano = PianoEngine()
         piano.setVolume(0)
         for n in notes { piano.noteOn(n) }
+        piano.noteState.show()
         defer { piano.panic() }
         let box = NSHostingView(rootView: ChordBox(piano: piano, notes: piano.noteState))
         let window = NSHostingView(rootView: ContentView(piano: piano).frame(width: 1200))

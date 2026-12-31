@@ -63,26 +63,33 @@ struct VolumeBox: View {
 struct ChordBox: View {
     static let width: CGFloat = 240   // the instrument picker above it has the same width
     @ObservedObject var piano: PianoEngine
-    @ObservedObject var notes: NoteState
+    let notes: NoteState   // not observed here, see ChordNameText
 
     var body: some View {
-        let chord = piano.chordName
         VStack(spacing: 2) {
-            // A long name is scaled down, which also makes the text lower. The hidden full-size line keeps the box, and so
-            // the window's minimum height, the same for every chord.
-            ZStack {
-                Text("-").hidden()
-                Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.3)   // 0.3: the longest name fits at the minimum window width
-            }
-            .font(.system(size: 26, weight: .medium, design: .rounded))
-            Text("Chord").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary)
+            // The hidden line gives the box its size and the name is only laid over it. So the box, and the window's minimum
+            // height, stay the same for every chord, and a new name doesn't make macOS lay out the whole window again.
+            Text("-").frame(maxWidth: .infinity).hidden()
+                .overlay { ChordNameText(piano: piano, notes: notes) }
+                .font(.system(size: 26, weight: .medium, design: .rounded))
+            Text("Chord").font(.system(size: 10, weight: .semibold)).foregroundColor(.secondary).accessibilityHidden(true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .frame(width: ChordBox.width)
         .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.1)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Chord")
-        .accessibilityValue(chord ?? "none")
+    }
+}
+
+private struct ChordNameText: View {
+    @ObservedObject var piano: PianoEngine
+    @ObservedObject var notes: NoteState
+
+    var body: some View {
+        let chord = piano.chordName(of: notes.shownPitches)
+        Text(chord ?? "-").lineLimit(1).minimumScaleFactor(0.3)   // 0.3: the longest name fits at the minimum window width
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Chord")
+            .accessibilityValue(chord ?? "none")
     }
 }

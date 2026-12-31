@@ -114,8 +114,9 @@ final class PianoEngine: ObservableObject {
     func noteName(_ n: Int) -> String { return PianoEngine.noteName(n, middleC: settings.middleC, sharps: sharps) }
     // Name of the note a key sounds as (transpose included): used for the C-key labels and the octave range text, e.g. E♭3 at +3.
     func soundingName(_ n: Int) -> String { return noteName(n + settings.transpose) }
-    var chordName: String? {
-        return ChordNamer.name(notes: Array(noteState.chord.pitches), major7Style: settings.major7Style, sharps: sharps)
+    var chordName: String? { return chordName(of: noteState.chord.pitches) }
+    func chordName(of pitches: Set<Int>) -> String? {
+        return ChordNamer.name(notes: Array(pitches), major7Style: settings.major7Style, sharps: sharps)
     }
     // True when Touch Mode is on and this macOS supports it (macOS 27); the keys then come from the scrollable strip.
     var touchModeOn: Bool {

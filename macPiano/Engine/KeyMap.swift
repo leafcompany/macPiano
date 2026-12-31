@@ -112,13 +112,6 @@ enum KeyMap {
 }
 
 // The pitch bend value lives in its own tiny object so dragging it only redraws the bend control.
-// Which notes are down. Kept apart from the engine so playing notes only redraws the keyboard and chord box,
-// never the menus and pickers (which used to rebuild while a menu was open).
-final class NoteState: ObservableObject {
-    @Published var active = Set<Int>()       // keys lit on screen
-    @Published var chord = ChordMemory()     // notes the chord display names (held + sustained)
-}
-
 // Which part of the key strip Touch Mode shows. Own object so scrolling only redraws the keyboard and the octave label.
 final class TouchScrollState: ObservableObject {
     @Published var state = KeyScroll()
