@@ -22,6 +22,22 @@ final class HighStringsTests: XCTestCase {
                      "Piano & Str.-Sus", "Piano & FM EP", "Bell Piano", "Synth Piano", "Toy Piano", "Rock Organ", "Violin"] {
             XCTAssertFalse(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: true), name)
         }
+        // "Upright" and "Grand" alone aren't enough: basses, harps, organs...
+        for name in ["Upright Bass", "Upright Bass 1", "Uprt Bass", "Upright Basses", "Uprightbass", "Upright Contrabass", "Upright Slap", "Acoustic Bass", "Double Bass",
+                     "Upright Bass & Piano", "Piano Bass", "Bass & Piano", "Grand Harp", "Grand Organ", "Grand Strings", "Piano Pad", "Thumb Piano"] {
+            for generalMIDI in [false, true] {
+                XCTAssertFalse(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: generalMIDI), name)
+            }
+        }
+        for name in ["Upright", "Upright Piano", "Concert Grand", "Pianoforte", "Fortepiano", "Felt Piano"] {
+            XCTAssertTrue(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: false), name)
+        }
+        XCTAssertFalse(HighStrings.isAcousticPiano(preset("Upright", 32), builtIn: false, generalMIDI: true))   // the number of a bass
+        // Liz: acoustic, upright and double bass are the same instrument.
+        for name in ["Upright Bass", "Upright Basses", "Acoustic Bass", "Double Bass"] {
+            XCTAssertEqual(AutomaticBend.sound(name: name), AutomaticBend.sound(name: "Double Bass"), name)
+            XCTAssertEqual(AutomaticBend.sound(name: name)?.pick, .natural, name)
+        }
         // A name that says nothing: the number, only if the file follows the General MIDI list.
         XCTAssertTrue(HighStrings.isAcousticPiano(preset("Preset 1", 0), builtIn: false, generalMIDI: true))
         XCTAssertFalse(HighStrings.isAcousticPiano(preset("Preset 1", 0), builtIn: false, generalMIDI: false))

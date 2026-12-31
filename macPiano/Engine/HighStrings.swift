@@ -12,17 +12,23 @@ enum HighStrings {
     // Acoustic pianos only. Apple's sounds go by number, soundfonts by name, or by number if the name says nothing and the
     // file follows the General MIDI list. The Electric Grand (2) isn't one of them.
     static let programs: Set<Int> = [0, 1, 3]
-    private static let yes: Set<String> = ["piano", "pianoforte", "grand", "upright", "honky", "honkytonk"]
+    private static let yes: Set<String> = ["piano", "pianoforte", "fortepiano", "honky", "honkytonk"]
+    private static let maybe: Set<String> = ["grand", "upright"]   // also basses, harps, organs...
     private static let no: Set<String> = ["electric", "elec", "el", "e", "ep", "eps", "rhode", "rhodes", "wurli", "wurlitzer", "fm", "dx", "digital", "synth",
-                                          "toy", "cp", "bass", "bs", "string", "str", "pad", "choir", "voice", "vox", "bell", "organ", "harpsichord",
+                                          "toy", "thumb", "cp", "bass", "contrabass", "bs", "slap", "string", "str", "pad", "choir", "voice", "vox", "bell", "organ", "harpsichord",
                                           "harpsi", "clav", "clavinet", "kit", "drum"]
 
     static func isAcousticPiano(_ preset: Preset, builtIn: Bool, generalMIDI: Bool) -> Bool {
         if preset.msb == 0x78 { return false }                                     // drum kits
         if builtIn { return preset.msb == 0x79 && programs.contains(preset.program) }
         let words = Set(AutomaticBend.split(preset.name))
-        if !words.isDisjoint(with: no) { return false }
+        if !words.isDisjoint(with: no) || words.contains(where: { $0.hasSuffix("bass") }) { return false }
         if !words.isDisjoint(with: yes) { return true }
+        if !words.isDisjoint(with: maybe) {
+            // "Concert Grand" is a piano, "Grand Harp" isn't, and "Upright" with the number of a bass isn't either.
+            let rest = AutomaticBend.split(preset.name).filter { !maybe.contains($0) }.joined(separator: " ")
+            return AutomaticBend.sound(name: rest) == nil && !(32...39).contains(preset.program)
+        }
         return generalMIDI && preset.msb == 0x79 && programs.contains(preset.program) && AutomaticBend.sound(name: preset.name) == nil
     }
 
