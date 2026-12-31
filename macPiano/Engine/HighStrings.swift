@@ -14,9 +14,13 @@ enum HighStrings {
     static let programs: Set<Int> = [0, 1, 3]
     private static let yes: Set<String> = ["piano", "pianoforte", "fortepiano", "honky", "honkytonk"]
     private static let maybe: Set<String> = ["grand", "upright"]   // also basses, harps, organs...
+    // Who makes only pianos, and who makes everything: "Yamaha" alone is a piano if it also has the number of one.
+    private static let pianoMakers: Set<String> = ["steinway", "bosendorfer", "bösendorfer", "boesendorfer", "bechstein", "fazioli", "bluthner", "blüthner", "bluethner",
+                                                   "petrof", "schimmel", "steingraeber", "grotrian", "pleyel", "erard", "ibach", "hamlin"]
+    private static let otherMakers: Set<String> = ["yamaha", "kawai", "baldwin", "salamander"]
     private static let no: Set<String> = ["electric", "elec", "el", "e", "ep", "eps", "rhode", "rhodes", "wurli", "wurlitzer", "fm", "dx", "digital", "synth",
                                           "toy", "thumb", "cp", "bass", "contrabass", "bs", "slap", "string", "str", "pad", "choir", "voice", "vox", "bell", "organ", "harpsichord",
-                                          "harpsi", "clav", "clavinet", "kit", "drum"]
+                                          "harpsi", "clav", "clavinet", "kit", "drum", "sy", "cs", "motif", "psr", "tyro"]
 
     static func isAcousticPiano(_ preset: Preset, builtIn: Bool, generalMIDI: Bool) -> Bool {
         if preset.msb == 0x78 { return false }                                     // drum kits
@@ -29,7 +33,20 @@ enum HighStrings {
             let rest = AutomaticBend.split(preset.name).filter { !maybe.contains($0) }.joined(separator: " ")
             return AutomaticBend.sound(name: rest) == nil && !(32...39).contains(preset.program)
         }
+        if AutomaticBend.sound(name: preset.name) == nil {
+            if !words.isDisjoint(with: pianoMakers) { return true }
+            if !words.isDisjoint(with: otherMakers) { return programs.contains(preset.program) || isYamahaPiano(preset.name) }
+        }
         return generalMIDI && preset.msb == 0x79 && programs.contains(preset.program) && AutomaticBend.sound(name: preset.name) == nil
+    }
+
+    // Yamaha's grands and uprights: C1 to C7, CFX, CFIII, U1, U3.
+    private static func isYamahaPiano(_ name: String) -> Bool {
+        let words = AutomaticBend.split(name)
+        guard words.contains("yamaha") else { return false }
+        return words.contains { $0 == "cfx" || $0.hasPrefix("cfiii") } || zip(words, words.dropFirst()).contains { letter, number in
+            (letter == "c" && ["1", "2", "3", "4", "5", "6", "7"].contains(number)) || (letter == "u" && ["1", "3"].contains(number))
+        }
     }
 
     // Makes every release at least this long; false = nothing to change.

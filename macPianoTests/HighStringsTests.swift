@@ -32,6 +32,20 @@ final class HighStringsTests: XCTestCase {
         for name in ["Upright", "Upright Piano", "Concert Grand", "Pianoforte", "Fortepiano", "Felt Piano"] {
             XCTAssertTrue(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: false), name)
         }
+        // Only a brand: piano makers count, makers of everything only with the number of a piano.
+        for name in ["Steinway", "Steinway D", "Bösendorfer Imperial", "Bechstein", "Fazioli F308"] {
+            XCTAssertTrue(HighStrings.isAcousticPiano(preset(name, 40), builtIn: false, generalMIDI: false), name)
+        }
+        for name in ["Yamaha", "Kawai EX", "Salamander C5"] {
+            XCTAssertTrue(HighStrings.isAcousticPiano(preset(name, 0, msb: 0), builtIn: false, generalMIDI: false), name)
+            XCTAssertFalse(HighStrings.isAcousticPiano(preset(name, 40), builtIn: false, generalMIDI: false), name)
+        }
+        for name in ["Yamaha C7", "Yamaha C1", "Yamaha CFX", "Yamaha CFIIIS", "Yamaha U1", "Yamaha U3"] {   // its real pianos
+            XCTAssertTrue(HighStrings.isAcousticPiano(preset(name, 40), builtIn: false, generalMIDI: false), name)
+        }
+        for name in ["Yamaha DX7", "Yamaha CS-80", "Yamaha CP70", "Yamaha CP80", "Yamaha Organ", "Yamaha Strings", "Yamaha SY77", "Yamaha Sax"] {
+            XCTAssertFalse(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: true), name)
+        }
         XCTAssertFalse(HighStrings.isAcousticPiano(preset("Upright", 32), builtIn: false, generalMIDI: true))   // the number of a bass
         // Liz: acoustic, upright and double bass are the same instrument.
         for name in ["Upright Bass", "Upright Basses", "Acoustic Bass", "Double Bass"] {
