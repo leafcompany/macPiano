@@ -93,7 +93,7 @@ struct ChordBox: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .frame(width: ChordBox.width)
-        .background(NativeButtonFill(cornerRadius: 8))   // corners of the switch trays
+        .background(NativeButtonFill(cornerRadius: 8.5))
     }
 }
 
