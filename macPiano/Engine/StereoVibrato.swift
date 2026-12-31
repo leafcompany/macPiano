@@ -1,7 +1,7 @@
 import AVFoundation
 
 // The sound moves slowly from side to side: a little on the Electric Grand (the CP-70 has a stereo output and a tremolo), more
-// on the other electric pianos, like a suitcase Rhodes. That one is a test, off by default (Settings > Flags).
+// on the other electric pianos, like a suitcase Rhodes.
 // It works on the finished sound of each sampler, right after it is made, so there is no extra node and no delay. All
 // samplers follow the same clock: one movement for all notes, which also goes on between them.
 final class StereoVibrato {

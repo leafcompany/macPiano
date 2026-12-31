@@ -109,7 +109,7 @@ struct SoundExtras: Equatable {
     var motion: StereoVibrato.Motion? {
         if ExperimentalFlags.shared.isOn(.monoPianos) { return nil }
         if kind == .electricGrand { return .grand }
-        return kind == .electricPiano && ExperimentalFlags.shared.isOn(.stereoVibrato) ? .suitcase : nil
+        return kind == .electricPiano && !ExperimentalFlags.shared.isOn(.stillElectricPianos) ? .suitcase : nil
     }
 
     func spread(_ layers: inout [[String: Any]]) -> Bool {
