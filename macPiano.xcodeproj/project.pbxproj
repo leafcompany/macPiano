@@ -25,6 +25,7 @@
 		2C889F63D708BA4DC4ABA450 /* SymbolCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */; };
 		2C93533D3E2AFFF6A2472CD9 /* PedalStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B75AF6C92FCFA8CEFB216006 /* PedalStateTests.swift */; };
 		2CF0AE249143B229719F231A /* PianoKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D7A8E4E1524917F72622FA /* PianoKeyboard.swift */; };
+		36AA09F7B66CB8D467B3815E /* StereoVibrato.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C31F8DEE9F8196369083EF8 /* StereoVibrato.swift */; };
 		38737AE65F83EBD72FB1F837 /* ISOKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDE1DCB14FA922219DD26AF /* ISOKeysTests.swift */; };
 		388A7B80965C49020A06F08D /* ModeSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */; };
 		38F369E599F3247575E67212 /* ChordMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EF846494077D9046A865BB4 /* ChordMemory.swift */; };
@@ -117,6 +118,7 @@
 		3A07079EE3BB1DC2FCB0D299 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 		3A9C5CD34F69279372B01790 /* KeyStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyStepper.swift; sourceTree = "<group>"; };
 		3BD5B35C8F025B7207B4CDC8 /* KeyboardType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardType.swift; sourceTree = "<group>"; };
+		3C31F8DEE9F8196369083EF8 /* StereoVibrato.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoVibrato.swift; sourceTree = "<group>"; };
 		3CE48B581DEEB48624F8CB30 /* ModeSwitchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeSwitchTests.swift; sourceTree = "<group>"; };
 		42D5C22875108311E7ADAE16 /* Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keys.swift; sourceTree = "<group>"; };
 		44C6BEFC86EA17D467B84AB5 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
@@ -220,6 +222,7 @@
 				97A4F5EBC14D8652B7BB3BD8 /* PitchBend.swift */,
 				65682E477CA5340D38ED9AE7 /* ReleaseNotes.swift */,
 				2AB8F1238DB18A1F7F9C1E67 /* Scales.swift */,
+				3C31F8DEE9F8196369083EF8 /* StereoVibrato.swift */,
 				214BFEF40F866CADFC3128D1 /* SymbolCatalog.swift */,
 				0C687D490AFB79DC541CEA1D /* TouchSupport.swift */,
 				9F80134F908573070C037ED4 /* Updates.swift */,
@@ -524,6 +527,7 @@
 				7A44CFF6E9142883E4EAB475 /* ScalePicker.swift in Sources */,
 				A4F6B0A5765C43F27C18CF07 /* Scales.swift in Sources */,
 				4604BBD306921B7AF4830279 /* Settings.swift in Sources */,
+				36AA09F7B66CB8D467B3815E /* StereoVibrato.swift in Sources */,
 				2C889F63D708BA4DC4ABA450 /* SymbolCatalog.swift in Sources */,
 				55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */,
 				C397F9FBE226752DF50C17D6 /* TouchSupport.swift in Sources */,

@@ -241,7 +241,7 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sound banks and presets
 
-    private func performLoad(_ p: Preset, from url: URL, extras: SoundExtras?) -> (ok: Bool, message: String, highStrings: Bool) {
+    private func performLoad(_ p: Preset, from url: URL, extras: SoundExtras?) -> (ok: Bool, message: String, highStrings: Bool, stereo: Bool) {
         let attempts = [(p.msb, p.lsb), (0x79, 0), (0, 0)]
         var lastError = ""
         for (n, a) in attempts.enumerated() {
@@ -255,13 +255,16 @@ final class PianoEngine: ObservableObject {
                         sampler.auAudioUnit.fullState = state
                     }
                 }
+                // An electric piano that already is stereo keeps its own sound, without the vibrato.
+                var stereo = false
+                if extras?.isElectric == true, let state = samplers[0].auAudioUnit.fullState { _ = SamplerState.edit(state) { stereo = PianoStereo.isStereo($0); return false } }
                 let high = loadHighStrings(load, name: "\(url.path) \(a.0) \(a.1) \(p.program)", extras: extras)
-                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", high)
+                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", high, stereo)
             } catch {
                 lastError = error.localizedDescription
             }
         }
-        return (false, "Could not load " + url.lastPathComponent + ": " + lastError, false)
+        return (false, "Could not load " + url.lastPathComponent + ": " + lastError, false, false)
     }
 
     // An acoustic piano also gets its high strings. They stay loaded for the next time: every change of a sampler's state
@@ -309,6 +312,7 @@ final class PianoEngine: ObservableObject {
                 if result.ok {
                     self.highStrings = result.highStrings
                     self.loadedExtras = extras
+                    self.loadedStereo = result.stereo
                     self.noteState.chord.pedalUp()   // the old sound's ringing notes are gone
                     self.presets = list
                     self.presetIndex = index
@@ -347,6 +351,7 @@ final class PianoEngine: ObservableObject {
                 if result.ok {
                     self.highStrings = result.highStrings
                     self.loadedExtras = extras
+                    self.loadedStereo = result.stereo
                     self.noteState.chord.pedalUp()
                     self.presetIndex = i
                     self.statusMessage = result.message
@@ -363,7 +368,10 @@ final class PianoEngine: ObservableObject {
 
     // A flag for stereo or the high strings was clicked: the same sound is loaded again, with or without it.
     private var loadedExtras: SoundExtras?   // nil = this sound gets nothing extra
+    private var loadedStereo = false          // an electric piano with its own stereo
+    private lazy var vibrato = StereoVibrato(samplers)
     private func applyExtras() {
+        vibrato.set(loadedStereo ? nil : loadedExtras?.motion)
         guard !isLoading, let loaded = loadedExtras, loaded != loaded.updated else { return }
         loadedExtras = loaded.updated   // once, also if loading fails
         selectPreset(presetIndex, chosen: false)

@@ -201,4 +201,65 @@ final class HighStringsTests: XCTestCase {
         XCTAssertGreaterThan(abs(leans[0]), abs(leans[4]))
         XCTAssertGreaterThan(abs(leans[4]), abs(leans[8]))
     }
+
+    func testElectricPianosGoByNumberAndName() {
+        for program in 0..<128 {
+            XCTAssertEqual(ElectricPiano.isGrand(preset("x", program), builtIn: true, generalMIDI: true), program == 2, "\(program)")
+            XCTAssertEqual(ElectricPiano.isOther(preset("x", program), builtIn: true, generalMIDI: true), [4, 5].contains(program), "\(program)")
+        }
+        for name in ["Electric Grand", "Elec. Grand Piano", "CP-70", "CP70", "Yamaha CP-80", "CP80 Stage"] {
+            XCTAssertTrue(ElectricPiano.isGrand(preset(name, 40), builtIn: false, generalMIDI: false), name)
+            XCTAssertFalse(HighStrings.isAcousticPiano(preset(name, 0), builtIn: false, generalMIDI: true), name)
+        }
+        for name in ["Rhodes", "Rhodes Mk II", "Wurlitzer 200A", "E. Piano 1", "EP 2", "Electric Piano", "DX7 Electric Piano", "FM Piano"] {
+            XCTAssertTrue(ElectricPiano.isOther(preset(name, 40), builtIn: false, generalMIDI: false), name)
+            XCTAssertFalse(ElectricPiano.isGrand(preset(name, 40), builtIn: false, generalMIDI: false), name)
+        }
+        for name in ["Grand Piano", "Upright Piano", "Electric Guitar", "Electric Bass", "Rhodes & Strings", "Yamaha CS-80", "Clavinet", "Grand Harp"] {
+            XCTAssertFalse(ElectricPiano.isGrand(preset(name, 4), builtIn: false, generalMIDI: true), name)
+            XCTAssertFalse(ElectricPiano.isOther(preset(name, 4), builtIn: false, generalMIDI: true), name)
+        }
+    }
+
+    // Silently: the sides move, left + right (mono) stays exactly the same, and off is the old sound.
+    func testStereoVibratoOnlyMovesTheSides() throws {
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 128))
+        func render(_ motion: StereoVibrato.Motion?) throws -> (left: [Float], right: [Float]) {
+            let engine = AVAudioEngine(), sampler = AVAudioUnitSampler()
+            engine.attach(sampler)
+            try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 128)
+            engine.connect(sampler, to: engine.mainMixerNode, format: format)
+            try engine.start()
+            try sampler.loadSoundBankInstrument(at: PianoEngine.appleGM, program: 4, bankMSB: 0x79, bankLSB: 0)
+            let mover = StereoVibrato([sampler])
+            mover.set(motion)
+            var left: [Float] = [], right: [Float] = []
+            for block in 0..<690 {   // 2 seconds; off again after 1.5
+                if block == 0 { sampler.startNote(60, withVelocity: 100, onChannel: 0) }
+                if block == 200 { sampler.startNote(67, withVelocity: 100, onChannel: 0) }
+                if block == 517 { mover.set(nil) }
+                _ = try engine.renderOffline(128, to: buffer)
+                let data = try XCTUnwrap(buffer.floatChannelData)
+                left += UnsafeBufferPointer(start: data[0], count: 128)
+                right += UnsafeBufferPointer(start: data[1], count: 128)
+            }
+            return (left, right)
+        }
+        let plain = try render(nil)
+        for (motion, sides) in [(StereoVibrato.Motion.suitcase, 6.3), (.grand, 3.0)] {
+        let moved = try render(motion)
+        var most = 0.0, least = 0.0
+        for start in stride(from: 4410, to: 60000, by: 882) {
+            let l = moved.left[start..<start + 882].reduce(0) { $0 + Double($1 * $1) }, r = moved.right[start..<start + 882].reduce(0) { $0 + Double($1 * $1) }
+            most = max(most, 10 * log10(r / l)); least = min(least, 10 * log10(r / l))
+        }
+        XCTAssertEqual(most, sides, accuracy: 0.8)
+        XCTAssertEqual(least, -sides, accuracy: 0.8)
+        for i in plain.left.indices {
+            guard abs(moved.left[i] + moved.right[i] - plain.left[i] - plain.right[i]) < 0.0001 else { return XCTFail("mono changed at \(i)") }
+            if i > 517 * 128 + 2300, abs(moved.left[i] - plain.left[i]) > 0.0001 { return XCTFail("still moving at \(i)") }
+        }
+        }
+    }
 }

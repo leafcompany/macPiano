@@ -76,7 +76,7 @@ enum OrganStereo {
 
 // What a sound gets on top of its samples, unless Settings > Flags disables it.
 struct SoundExtras: Equatable {
-    enum Kind { case piano, churchOrgan }
+    enum Kind { case piano, electricGrand, electricPiano, churchOrgan }
     var kind: Kind
     var stereo: Bool
     var ring: Bool
@@ -85,6 +85,10 @@ struct SoundExtras: Equatable {
         let kind: Kind
         if HighStrings.isAcousticPiano(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
             kind = .piano
+        } else if ElectricPiano.isGrand(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
+            kind = .electricGrand
+        } else if ElectricPiano.isOther(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
+            kind = .electricPiano
         } else if OrganStereo.isChurchOrgan(preset, builtIn: builtIn, generalMIDI: generalMIDI) {
             kind = .churchOrgan
         } else {
@@ -95,12 +99,22 @@ struct SoundExtras: Equatable {
 
     // With the flags of this moment.
     var updated: SoundExtras {
-        return SoundExtras(kind: kind, stereo: !ExperimentalFlags.shared.isOn(.monoPianos), ring: kind == .piano && !ExperimentalFlags.shared.isOn(.dampHighStrings))
+        return SoundExtras(kind: kind, stereo: (kind == .piano || kind == .churchOrgan) && !ExperimentalFlags.shared.isOn(.monoPianos),
+                           ring: (kind == .piano || kind == .electricGrand) && !ExperimentalFlags.shared.isOn(.dampHighStrings))
+    }
+
+    var isElectric: Bool { return kind == .electricGrand || kind == .electricPiano }
+
+    // From side to side, with the flags of this moment. It needs no loading.
+    var motion: StereoVibrato.Motion? {
+        if ExperimentalFlags.shared.isOn(.monoPianos) { return nil }
+        if kind == .electricGrand { return .grand }
+        return kind == .electricPiano && ExperimentalFlags.shared.isOn(.stereoVibrato) ? .suitcase : nil
     }
 
     func spread(_ layers: inout [[String: Any]]) -> Bool {
         guard stereo else { return false }
-        return kind == .piano ? PianoStereo.spread(&layers) : OrganStereo.spread(&layers)
+        return kind == .churchOrgan ? OrganStereo.spread(&layers) : PianoStereo.spread(&layers)
     }
 }
 

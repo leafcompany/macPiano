@@ -20,12 +20,13 @@ enum ExperimentalFlag: String, CaseIterable {
     case harpsichordVelocity
     case monoPianos
     case dampHighStrings
+    case stereoVibrato
 
     var key: String { "x." + rawValue }
     var category: FlagCategory {
         switch self {
         case .liquidGlassSwitches, .logoSymbol: return .appearance
-        case .harpsichordVelocity, .monoPianos, .dampHighStrings: return .sound
+        case .harpsichordVelocity, .monoPianos, .dampHighStrings, .stereoVibrato: return .sound
         }
     }
     var title: String {
@@ -35,6 +36,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
         case .monoPianos: return "Disable stereo sounds"
         case .dampHighStrings: return "Disable ringing high notes"
+        case .stereoVibrato: return "Stereo vibrato on electric pianos"
         }
     }
     var summary: String {
@@ -44,6 +46,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
         case .monoPianos: return "Plays pianos and church organs in mono."
         case .dampHighStrings: return "Stops the highest piano notes as soon as you let go."
+        case .stereoVibrato: return "Moves the sound gently from side to side, like a suitcase Rhodes."
         }
     }
     // Needs macOS 26 or later (Liquid Glass).
@@ -52,7 +55,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol, .monoPianos, .dampHighStrings: return true
+        case .harpsichordVelocity, .logoSymbol, .monoPianos, .dampHighStrings, .stereoVibrato: return true
         }
     }
     var unavailableReason: String? {
