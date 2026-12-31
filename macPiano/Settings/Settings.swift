@@ -44,6 +44,13 @@ final class AppSettings: ObservableObject {
     @Published var maxRecents = 10 { didSet { d.set(maxRecents, forKey: "s.maxRecents") } }
     @Published var outputDeviceUID = "" { didSet { d.set(outputDeviceUID, forKey: "s.outputDeviceUID") } }
     @Published var midiDisabled: [Int] = [] { didSet { d.set(midiDisabled, forKey: "s.midiDisabled") } }
+    @Published var hideMIDIStatus = true { didSet { d.set(hideMIDIStatus, forKey: AppSettings.hideMIDIStatusKey) } }   // the MIDI device line under the keyboard
+    static let hideMIDIStatusKey = "s.hideMIDIStatus"
+    // Hidden by default. Until 1.1.0 beta 4 it was an experimental switch: a choice made there still counts.
+    static func hidesMIDIStatus(in u: UserDefaults) -> Bool {
+        for key in [hideMIDIStatusKey, "x.hideMIDIStatus"] where u.object(forKey: key) != nil { return u.bool(forKey: key) }
+        return true
+    }
     // Touch Mode (macOS 27 direct touch): physically sized keys. touchPrompt: 0 = never asked, 1 = turned on, 2 = "Not Now".
     @Published var touchMode = false { didSet { d.set(touchMode, forKey: "s.touchMode") } }
     @Published var touchKeySize = TouchKeySize.default.rawValue { didSet { d.set(touchKeySize, forKey: "s.touchKeySize") } }   // 0 small, 1 medium, 2 large
@@ -80,6 +87,7 @@ final class AppSettings: ObservableObject {
         if u.object(forKey: "s.mouseVelocity") != nil { mouseVelocityByPosition = u.bool(forKey: "s.mouseVelocity") }
         if let v = u.object(forKey: "s.midiChannel") as? Int { midiChannel = v }
         if u.object(forKey: "s.ignoreProgramChange") != nil { ignoreProgramChange = u.bool(forKey: "s.ignoreProgramChange") }
+        hideMIDIStatus = AppSettings.hidesMIDIStatus(in: u)
         if let v = u.object(forKey: "s.maxRecents") as? Int { maxRecents = v }
         if let v = u.string(forKey: "s.outputDeviceUID") { outputDeviceUID = v }
         if let v = u.array(forKey: "s.midiDisabled") as? [Int] { midiDisabled = v }
@@ -163,6 +171,10 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Ignore program change messages", isOn: $settings.ignoreProgramChange)
+                Toggle("Hide MIDI status", isOn: $settings.hideMIDIStatus)
+                Text("Hides the MIDI device line under the keyboard.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
             Section("Soundfonts") {
                 Stepper(value: $settings.maxRecents, in: 3...20) {

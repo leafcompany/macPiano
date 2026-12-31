@@ -60,7 +60,6 @@ struct OctaveLabel: View {
 struct ContentView: View {
     @ObservedObject var piano: PianoEngine
     @Environment(\.openWindow) private var openWindow
-    @ObservedObject private var flags = ExperimentalFlags.shared
 
     // Three groups: tonality, soundfont, instrument. 12 pt inside a group, 24 pt between groups (the owner's mockup).
     private var header: some View {
@@ -147,8 +146,8 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        // Experimental 'Hide MIDI status': the line is not rendered at all, so its space goes too (MIDI input still works).
-        if !piano.midiSources.isEmpty && !flags.isOn(.hideMIDIStatus) {
+        // Settings > General > 'Hide MIDI status' (on by default): the line is not rendered at all, so its space goes too (MIDI input still works).
+        if !piano.midiSources.isEmpty && !piano.settings.hideMIDIStatus {
             Text("MIDI: " + piano.midiSources.joined(separator: ", ")).font(.caption).foregroundColor(.secondary)
         }
     }
