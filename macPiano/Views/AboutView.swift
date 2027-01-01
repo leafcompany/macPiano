@@ -14,7 +14,7 @@ struct AboutView: View {
         version: AboutVersion(AppVersion.current.number, build: AppVersion.currentBuild, beta: AppVersion.current.preLabel),
         notes: [["Made using Claude"]],
         badges: [.kofi],
-        copyright: ["Copyright © 2026 Leaf Company. GPL-3.0 License."],
+        copyright: ["© 2026–2027 Leaf Company. GPL-3.0 License."],
         closing: [
             ["Made with ", .heart, " for the Monochrome Projects."],
             ["by Leaf Company. Check the ", .link("GitHub repo", URL(string: "https://github.com/leafcompany/macPiano")!)],
