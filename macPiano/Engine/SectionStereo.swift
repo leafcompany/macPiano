@@ -41,13 +41,11 @@ enum SectionStereo: Equatable {
             let place = Double(min(max(key, keys.lowerBound), keys.upperBound) - keys.lowerBound) / Double(keys.count - 1)
             return 40 * (2 * place - 1)
         case .strings:
-            // A string orchestra seen from the audience: first violins left, second violins, violas, cellos right. The basses
-            // stand behind the cellos, a little nearer to the middle. 8 dB between the sides on the left, 6 on the right.
-            let points = [(28, 28.0), (43, 40.0), (60, 0.0), (84, -50.0)]
-            guard let next = points.firstIndex(where: { key < $0.0 }) else { return -50 }
-            if next == 0 { return points[0].1 }
-            let a = points[next - 1], b = points[next]
-            return a.1 + (b.1 - a.1) * Double(key - a.0) / Double(b.0 - a.0)
+            // A string orchestra seen from the audience: violins left, violas and cellos right, basses outermost right. It runs
+            // from the lowest string of a five-string bass (B, MIDI 23) to the highest A of a violin (MIDI 105), 8 dB between
+            // the sides at both ends. The curve moves faster in the middle, where most notes are played.
+            let place = min(max((Double(key) - 23) / (105 - 23), 0), 1)
+            return 50 * cos(.pi * place)
         case .brass:
             // A big band seen from the audience: 2, 1, 3, 4, trumpets behind trombones. The trombones often play the trumpets'
             // notes an octave lower, so octaves share a seat. The tones of a chord spread over the seats (this order was the

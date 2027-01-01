@@ -286,8 +286,10 @@ final class HighStringsTests: XCTestCase {
 
     func testSectionSeats() {
         let strings = (0...127).map(SectionStereo.strings.pan), brass = (0...127).map(SectionStereo.brass.pan), piano = SectionStereo.mallets(48...96)
-        XCTAssertLessThan(strings[84], -45); XCTAssertGreaterThan(strings[43], 35); XCTAssertLessThan(strings[28], strings[43]); XCTAssertEqual(strings[60], 0)
-        XCTAssertTrue(zip(strings, strings.dropFirst()).allSatisfy { abs($0 - $1) < 3 })      // no jumps
+        // From the basses' lowest B (right) to the violins' highest A (left), always moving the same way.
+        XCTAssertEqual(strings[23], 50); XCTAssertEqual(strings[105], -50); XCTAssertEqual(strings[0], 50); XCTAssertEqual(strings[127], -50)
+        XCTAssertTrue((23..<105).allSatisfy { strings[$0] > strings[$0 + 1] && strings[$0] - strings[$0 + 1] < 2 })
+        XCTAssertGreaterThan(strings[43], 30); XCTAssertLessThan(strings[84], -30)            // still wide where most notes are
         XCTAssertTrue(zip(brass, brass.dropFirst()).allSatisfy { abs($0 - $1) < 17 })         // a line doesn't leap across the band
         XCTAssertTrue((0..<116).allSatisfy { brass[$0] == brass[$0 + 12] })                   // octaves share a seat
         XCTAssertEqual(piano.pan(48), -40); XCTAssertEqual(piano.pan(96), 40); XCTAssertEqual(piano.pan(20), -40)
