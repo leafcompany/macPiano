@@ -23,10 +23,10 @@ settings:
       ONLY_ACTIVE_ARCH: NO
       ARCHS: "arm64 x86_64"
 packages:
-  # Self-update (Views/UpdateWindow.swift). Always an exact version.
+  # Self-update (Views/UpdateWindow.swift). Always an exact version, never below 2.11.2 (security fix, GHSA-x8vx-9cjg-vr2f).
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.11.1
+    exactVersion: 2.11.2
 targets:
   macPiano:
     type: application
