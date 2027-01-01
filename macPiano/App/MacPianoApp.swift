@@ -34,6 +34,7 @@ struct MacPianoApp: App {
                     updates.startAutomaticChecks()
                 }
         }
+        .defaultSize(width: WindowSize.defaultWidth(onScreen: NSScreen.main?.visibleFrame.width), height: WindowSize.height)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .appInfo) {
