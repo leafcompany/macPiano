@@ -90,6 +90,8 @@ struct SoundExtras: Equatable {
         return kind == .electricPiano && !ExperimentalFlags.shared.isOn(.stillElectricPianos) ? .suitcase : nil
     }
 
+    var isBrass: Bool { return stereo && kind == .section(.brass) }   // four copies, see BrassSeats
+
     func spread(_ layers: inout [[String: Any]]) -> Bool {
         guard stereo else { return false }
         switch kind {

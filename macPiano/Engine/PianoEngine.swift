@@ -52,6 +52,7 @@ final class PianoEngine: ObservableObject {
             guard pedal.isDown != oldValue.isDown else { return }
             if !pedal.isDown {
                 noteState.chord.pedalUp()
+                seats.pedalUp()
                 pedalRinging = [false, false]
             }
             samplers.forEach { $0.sendController(64, withValue: pedal.isDown ? 127 : 0, onChannel: 0) }
@@ -84,11 +85,14 @@ final class PianoEngine: ObservableObject {
     private(set) var soundFontURL: URL? = nil
 
     private let engine = AVAudioEngine()
-    // The same sound twice, see BendLanes; the samples are shared in memory. The last two are for the high strings of an acoustic
-    // piano (HighStrings), also one for each lane.
-    private let samplers = (0..<4).map { _ in AVAudioUnitSampler() }
-    private(set) var highStrings = false     // the last two are loaded and used
-    private var highPiano: String?           // the piano they hold; only used on loadQueue
+    // Always pairs with the same sound, one for each lane (see BendLanes); the samples are shared in memory. The first pair plays
+    // everything, the second the high strings of a piano (HighStrings). With a brass section each pair is one seat (BrassSeats).
+    private let samplers = (0..<2 * BrassSeats.count).map { _ in AVAudioUnitSampler() }
+    enum ExtraPairs { case none, highStrings, brassSeats }
+    private(set) var extraPairs = ExtraPairs.none   // what the other pairs are used for
+    var highStrings: Bool { return extraPairs == .highStrings }
+    private var extraSound: String?          // the sound they hold; only used on loadQueue
+    private(set) var seats = BrassSeats()
     private let loadQueue = DispatchQueue(label: "macpiano.soundfont", qos: .userInitiated)
     private var heldKeys: [UInt16: Int] = [:]
     private var downKeys = Set<UInt16>()
@@ -241,7 +245,7 @@ final class PianoEngine: ObservableObject {
 
     // MARK: Sound banks and presets
 
-    private func performLoad(_ p: Preset, from url: URL, extras: SoundExtras?) -> (ok: Bool, message: String, highStrings: Bool, stereo: Bool) {
+    private func performLoad(_ p: Preset, from url: URL, extras: SoundExtras?) -> (ok: Bool, message: String, pairs: ExtraPairs, stereo: Bool) {
         let attempts = [(p.msb, p.lsb), (0x79, 0), (0, 0)]
         var lastError = ""
         for (n, a) in attempts.enumerated() {
@@ -249,33 +253,37 @@ final class PianoEngine: ObservableObject {
                 let load = { (sampler: AVAudioUnitSampler) in
                     try sampler.loadSoundBankInstrument(at: url, program: UInt8(p.program), bankMSB: UInt8(a.0), bankLSB: UInt8(a.1))
                 }
+                let name = "\(url.path) \(a.0) \(a.1) \(p.program)"
+                samplers[2...].forEach { $0.sendController(120, withValue: 0, onChannel: 0) }   // the old sound's notes end here, as in the others
+                let brass = extras?.isBrass == true && loadSeats(load, name: name)
                 for sampler in samplers[0..<2] {
                     try load(sampler)
-                    if let extras = extras, extras.stereo, let state = sampler.auAudioUnit.fullState.flatMap({ SamplerState.edit($0, extras.spread) }) {
+                    if brass {
+                        if let state = sampler.auAudioUnit.fullState.flatMap({ SamplerState.edit($0) { KeyPlaces.put(&$0, at: BrassSeats.pan(0)) } }) { sampler.auAudioUnit.fullState = state }
+                    } else if let extras = extras, extras.stereo, !extras.isBrass, let state = sampler.auAudioUnit.fullState.flatMap({ SamplerState.edit($0, extras.spread) }) {
                         sampler.auAudioUnit.fullState = state
                     }
                 }
                 // An electric piano that already is stereo keeps its own sound, without the vibrato.
                 var stereo = false
                 if extras?.isElectric == true, let state = samplers[0].auAudioUnit.fullState { _ = SamplerState.edit(state) { stereo = PianoStereo.isStereo($0); return false } }
-                let high = loadHighStrings(load, name: "\(url.path) \(a.0) \(a.1) \(p.program)", extras: extras)
-                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", high, stereo)
+                let high = !brass && loadHighStrings(load, name: name, extras: extras)
+                return (true, n == 0 ? "" : "Loaded using a fallback bank mapping", brass ? .brassSeats : (high ? .highStrings : .none), stereo)
             } catch {
                 lastError = error.localizedDescription
             }
         }
-        return (false, "Could not load " + url.lastPathComponent + ": " + lastError, false, false)
+        return (false, "Could not load " + url.lastPathComponent + ": " + lastError, .none, false)
     }
 
     // An acoustic piano also gets its high strings. They stay loaded for the next time: every change of a sampler's state
     // keeps a little memory, so only another piano loads them again.
     private func loadHighStrings(_ load: (AVAudioUnitSampler) throws -> Void, name: String, extras: SoundExtras?) -> Bool {
-        samplers[2...].forEach { $0.sendController(120, withValue: 0, onChannel: 0) }   // the old sound's notes end here, as in the others
         guard let extras = extras, extras.ring else { return false }
         let wanted = "\(name) \(extras.stereo)"
-        if wanted == highPiano { return true }
-        highPiano = nil
-        for sampler in samplers[2...] {
+        if wanted == extraSound { return true }
+        extraSound = nil
+        for sampler in samplers[2..<4] {
             guard (try? load(sampler)) != nil, let state = sampler.auAudioUnit.fullState.flatMap({ state in
                 SamplerState.edit(state) { layers in
                     guard HighStrings.soften(&layers) else { return false }
@@ -285,7 +293,20 @@ final class PianoEngine: ObservableObject {
             }) else { return false }
             sampler.auAudioUnit.fullState = state
         }
-        highPiano = wanted
+        extraSound = wanted
+        return true
+    }
+
+    // Seats 2 to 4 of a brass section; they stay loaded in the same way. false: the sound already is stereo and stays as it is.
+    private func loadSeats(_ load: (AVAudioUnitSampler) throws -> Void, name: String) -> Bool {
+        let wanted = name + " seats"
+        if wanted == extraSound { return true }
+        extraSound = nil
+        for (i, sampler) in samplers.enumerated().dropFirst(2) {
+            guard (try? load(sampler)) != nil, let state = sampler.auAudioUnit.fullState.flatMap({ SamplerState.edit($0) { KeyPlaces.put(&$0, at: BrassSeats.pan(i / 2)) } }) else { return false }
+            sampler.auAudioUnit.fullState = state
+        }
+        extraSound = wanted
         return true
     }
 
@@ -310,7 +331,8 @@ final class PianoEngine: ObservableObject {
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
-                    self.highStrings = result.highStrings
+                    self.extraPairs = result.pairs
+                    self.seats.clear()
                     self.loadedExtras = extras
                     self.loadedStereo = result.stereo
                     self.noteState.chord.pedalUp()   // the old sound's ringing notes are gone
@@ -349,7 +371,8 @@ final class PianoEngine: ObservableObject {
             DispatchQueue.main.async {
                 self.isLoading = false
                 if result.ok {
-                    self.highStrings = result.highStrings
+                    self.extraPairs = result.pairs
+                    self.seats.clear()
                     self.loadedExtras = extras
                     self.loadedStereo = result.stereo
                     self.noteState.chord.pedalUp()
@@ -369,7 +392,7 @@ final class PianoEngine: ObservableObject {
     // A flag for stereo or the high strings was clicked: the same sound is loaded again, with or without it.
     private var loadedExtras: SoundExtras?   // nil = this sound gets nothing extra
     private var loadedStereo = false          // an electric piano with its own stereo
-    private lazy var vibrato = StereoVibrato(samplers)
+    private lazy var vibrato = StereoVibrato(Array(samplers[0..<4]))   // the pairs that an electric piano can use
     private func applyExtras() {
         vibrato.set(loadedStereo ? nil : loadedExtras?.motion)
         guard !isLoading, let loaded = loadedExtras, loaded != loaded.updated else { return }
@@ -602,12 +625,20 @@ final class PianoEngine: ObservableObject {
         if let old = sounding[note] {
             samplers[old.sampler].stopNote(UInt8(old.pitch), onChannel: 0)
             if pedal.isDown { pedalRinging[old.lane] = true }
+            seats.stop(old.pitch, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
         }
         let s = note + settings.transpose
         if s >= 0 && s <= 127 {
-            let lane = lanes.laneForNote(ringing: ringingLanes, now: ProcessInfo.processInfo.systemUptime)
+            let now = ProcessInfo.processInfo.systemUptime
+            let lane = lanes.laneForNote(ringing: ringingLanes, now: now)
             sendBends()   // a lane that was still bent is in tune before the note starts
-            let sampler = highStrings && s >= HighStrings.first ? lane + 2 : lane
+            let pair: Int
+            switch extraPairs {
+            case .none: pair = 0
+            case .highStrings: pair = s >= HighStrings.first ? 1 : 0
+            case .brassSeats: pair = seats.start(s, now: now)
+            }
+            let sampler = lane + 2 * pair
             samplers[sampler].startNote(UInt8(s), withVelocity: UInt8(vel), onChannel: 0)
             sounding[note] = (s, lane, sampler)
             noteState.chord.noteOn(note, pitch: s, pedalDown: pedal.isDown, locked: pedal.locked, now: ProcessInfo.processInfo.systemUptime)
@@ -620,6 +651,7 @@ final class PianoEngine: ObservableObject {
         if let s = sounding.removeValue(forKey: note) {
             samplers[s.sampler].stopNote(UInt8(s.pitch), onChannel: 0)
             if pedal.isDown { pedalRinging[s.lane] = true }
+            seats.stop(s.pitch, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
         }
         noteState.chord.noteOff(note, pedalDown: pedal.isDown, now: ProcessInfo.processInfo.systemUptime)
         activeNotes.remove(note)
@@ -659,6 +691,7 @@ final class PianoEngine: ObservableObject {
             samplers[s.sampler].stopNote(UInt8(s.pitch), onChannel: 0)
         }
         sounding.removeAll()
+        seats.clear()
         pedalRinging = [false, false]
         activeNotes.removeAll()
         noteState.chord.clear()
@@ -761,8 +794,7 @@ final class PianoEngine: ObservableObject {
             let raw = 8192 + Int((v * (v >= 0 ? 8191 : 8192)).rounded())
             if raw == lastRawBend[i] { continue }
             lastRawBend[i] = raw
-            samplers[i].sendPitchBend(UInt16(raw), onChannel: 0)
-            samplers[i + 2].sendPitchBend(UInt16(raw), onChannel: 0)
+            for pair in 0..<BrassSeats.count { samplers[i + 2 * pair].sendPitchBend(UInt16(raw), onChannel: 0) }
         }
     }
 

@@ -2,6 +2,17 @@ import Foundation
 
 // Stereo by place: every key has its own fixed position, so a note never waits for the rest of a chord.
 enum KeyPlaces {
+    // The whole instrument at one place.
+    static func put(_ layers: inout [[String: Any]], at pan: Double) -> Bool {
+        if layers.isEmpty || PianoStereo.isStereo(layers) { return false }
+        for l in layers.indices {
+            guard var zones = layers[l]["Zones"] as? [[String: Any]] else { return false }
+            for z in zones.indices { zones[z]["pan"] = pan }
+            layers[l]["Zones"] = zones
+        }
+        return true
+    }
+
     // One zone for every key instead of one for a group of keys. pan: percent, minus = left.
     static func spread(_ layers: inout [[String: Any]], _ pan: (Int) -> Double) -> Bool {
         if layers.isEmpty || PianoStereo.isStereo(layers) { return false }
@@ -27,6 +38,50 @@ enum KeyPlaces {
     }
 }
 
+// A big band seen from the audience: four seats, 2 1 3 4 from left to right, trumpets behind trombones. Every note gets its
+// seat when it starts and keeps it, so it never waits for the rest of a chord:
+//   - the seat of the same note name in another octave, if that sounds (trumpet 1 and trombone 1),
+//   - else its usual seat if that is free, or the nearest free one. So four different notes fill the four seats.
+//   - With all four taken it joins the one with the fewest notes.
+// Notes that only the pedal keeps count too. A chord played again soon sits like before, whatever the order of its keys.
+struct BrassSeats {
+    static let count = 4
+    static let memory = 1.5                       // seconds
+    static func pan(_ seat: Int) -> Double { return 25 * Double(2 * seat - 3) / 3 }   // percent; 3.5 dB at the outer seats
+
+    // By note name. A line on its own walks over the seats without leaps.
+    static func usual(_ pitch: Int) -> Int { return [1, 1, 2, 3, 3, 3, 2, 1, 0, 0, 0, 0][pitch % 12] }
+
+    private var notes: [Int: (seat: Int, keys: Int)] = [:]   // what sounds; no keys = only the pedal keeps it
+    private var last: [Int: (seat: Int, time: TimeInterval)] = [:]   // by note name
+
+    mutating func start(_ pitch: Int, now: TimeInterval) -> Int {
+        let name = pitch % 12
+        let seat = notes.first { $0.key % 12 == name }?.value.seat ?? free(pitch, now: now)
+        notes[pitch] = (seat, (notes[pitch]?.keys ?? 0) + 1)
+        last[name] = (seat, now)
+        return seat
+    }
+
+    private func free(_ pitch: Int, now: TimeInterval) -> Int {
+        var wish = BrassSeats.usual(pitch)
+        if let l = last[pitch % 12], now - l.time < BrassSeats.memory { wish = l.seat }
+        let taken = (0..<BrassSeats.count).map { seat in notes.values.filter { $0.seat == seat }.count }
+        // Fewest notes first (a free seat has none), then the nearest, then the one further inside.
+        func order(_ s: Int) -> (Int, Int, Int) { return (taken[s], abs(s - wish), abs(2 * s - 3)) }
+        return (0..<BrassSeats.count).min { order($0) < order($1) } ?? wish
+    }
+
+    mutating func stop(_ pitch: Int, pedalDown: Bool, now: TimeInterval) {
+        guard let note = notes[pitch], note.keys > 0 else { return }
+        last[pitch % 12] = (note.seat, now)
+        notes[pitch] = note.keys > 1 || pedalDown ? (note.seat, note.keys - 1) : nil
+    }
+
+    mutating func pedalUp() { notes = notes.filter { $0.value.keys > 0 } }
+    mutating func clear() { self = BrassSeats() }
+}
+
 // Mallets, string sections and brass sections. Apple's sounds go by number, soundfonts by name, or by number if the name says
 // nothing and the file follows the General MIDI list. Solo instruments stay in the middle.
 enum SectionStereo: Equatable {
@@ -46,12 +101,7 @@ enum SectionStereo: Equatable {
             // the sides at both ends. The curve moves faster in the middle, where most notes are played.
             let place = min(max((Double(key) - 23) / (105 - 23), 0), 1)
             return 50 * cos(.pi * place)
-        case .brass:
-            // A big band seen from the audience: 2, 1, 3, 4, trumpets behind trombones. The trombones often play the trumpets'
-            // notes an octave lower, so octaves share a seat. The tones of a chord spread over the seats (this order was the
-            // best of all smooth ones for common chords in every key); at most 3.5 dB.
-            let seats = [-1, -1, 1, 3, 3, 3, 1, -1, -3, -3, -3, -3]
-            return 25 * Double(seats[key % 12]) / 3
+        case .brass: return BrassSeats.pan(BrassSeats.usual(key))   // the engine chooses the seat when a note starts
         }
     }
 

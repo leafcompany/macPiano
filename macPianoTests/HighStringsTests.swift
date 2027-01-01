@@ -285,21 +285,65 @@ final class HighStringsTests: XCTestCase {
     }
 
     func testSectionSeats() {
-        let strings = (0...127).map(SectionStereo.strings.pan), brass = (0...127).map(SectionStereo.brass.pan), piano = SectionStereo.mallets(48...96)
+        let strings = (0...127).map(SectionStereo.strings.pan), piano = SectionStereo.mallets(48...96)
         // From the basses' lowest B (right) to the violins' highest A (left), always moving the same way.
         XCTAssertEqual(strings[23], 50); XCTAssertEqual(strings[105], -50); XCTAssertEqual(strings[0], 50); XCTAssertEqual(strings[127], -50)
         XCTAssertTrue((23..<105).allSatisfy { strings[$0] > strings[$0 + 1] && strings[$0] - strings[$0 + 1] < 2 })
         XCTAssertGreaterThan(strings[43], 30); XCTAssertLessThan(strings[84], -30)            // still wide where most notes are
-        XCTAssertTrue(zip(brass, brass.dropFirst()).allSatisfy { abs($0 - $1) < 17 })         // a line doesn't leap across the band
-        XCTAssertTrue((0..<116).allSatisfy { brass[$0] == brass[$0 + 12] })                   // octaves share a seat
         XCTAssertEqual(piano.pan(48), -40); XCTAssertEqual(piano.pan(96), 40); XCTAssertEqual(piano.pan(20), -40)
-        // Common chords, in every key: wide enough (no smooth order gives every chord three seats), and never all on one side.
-        for chord in [[0, 4, 7, 10], [0, 3, 7, 10, 14], [4, 9, 10, 14], [0, 4, 9, 10, 14], [0, 4, 7, 11], [0, 7, 10, 16], [0, 7, 11, 16], [0, 3, 6, 9]] {
-            for root in 48..<60 {
-                let places = chord.map { brass[root + $0] }
-                XCTAssertGreaterThan((places.max() ?? 0) - (places.min() ?? 0), 33, "\(chord) \(root)")
-                XCTAssertLessThan(abs(places.reduce(0, +)) / Double(places.count), 12, "\(chord) \(root)")
-            }
+    }
+
+    private func orders(_ notes: [Int]) -> [[Int]] {
+        return notes.count < 2 ? [notes] : notes.flatMap { n in orders(notes.filter { $0 != n }).map { [n] + $0 } }
+    }
+
+    func testBrassFillsFourSeats() {
+        XCTAssertEqual((0..<4).map { BrassSeats.pan($0).rounded() }, [-25, -8, 8, 25])
+        let chords = [[0, 4, 7, 10], [0, 1, 2, 3], [0, 3, 7, 14], [4, 9, 10, 14], [0, 4, 7, 11], [0, 7, 10, 16], [0, 3, 6, 9], [8, 9, 10, 11]]
+        for chord in chords { for root in 48..<60 { for order in orders(chord.map { $0 + root }) {
+            var b = BrassSeats()
+            XCTAssertEqual(Set(order.map { b.start($0, now: 0) }).count, 4, "\(order)")
+        } } }
+        // Five to eight notes: every seat is used, an octave shares its seat, and no seat has more than two different note names.
+        for chord in [[48, 52, 58, 62, 69], [48, 55, 58, 62, 64, 69], [46, 53, 56, 60, 62, 67, 72], [48, 52, 55, 58, 60, 62, 64, 69], [41, 48, 51, 55, 58, 62, 67, 69]] {
+            for shift in 0..<12 { for turn in chord.indices {
+                var b = BrassSeats(), names: [Int: Int] = [:]
+                for p in Array(chord[turn...] + chord[..<turn]).map({ $0 + shift }) {
+                    let seat = b.start(p, now: 0)
+                    XCTAssertEqual(names[p % 12] ?? seat, seat); names[p % 12] = seat
+                }
+                XCTAssertEqual(Set(names.values).count, 4)
+                XCTAssertLessThanOrEqual(Dictionary(grouping: names.values) { $0 }.values.map { $0.count }.max() ?? 9, 2)
+            } }
         }
+    }
+
+    func testBrassSeatsStay() {
+        // The same chord again, its keys in another order: everybody sits where they sat. Long after that the order counts again.
+        var b = BrassSeats()
+        let chord = [57, 59, 60, 64]
+        let first = chord.map { b.start($0, now: 0) }
+        chord.forEach { b.stop($0, pedalDown: false, now: 0.2) }
+        XCTAssertEqual(chord.reversed().map { b.start($0, now: 0.4) }, first.reversed())
+        // A fast repeat of one note in the chord.
+        for k in 0..<50 { b.stop(60, pedalDown: false, now: 0.5 + Double(k) * 0.05); XCTAssertEqual(b.start(60, now: 0.52 + Double(k) * 0.05), first[2]) }
+        // The pedal keeps notes in their seats, also while they are repeated; without it the seats are free.
+        b.clear()
+        let held = chord.map { b.start($0, now: 10) }
+        chord.forEach { b.stop($0, pedalDown: true, now: 10.1) }
+        XCTAssertEqual(b.start(60, now: 20), held[2]); b.stop(60, pedalDown: true, now: 20)
+        let extra = b.start(65, now: 20)                                                      // all taken: shares
+        XCTAssertTrue(held.contains(extra))
+        XCTAssertNotEqual(b.start(67, now: 20), extra)                                        // the next one joins another seat
+        b.pedalUp()
+        b.stop(65, pedalDown: false, now: 20); b.stop(67, pedalDown: false, now: 20)
+        XCTAssertEqual(b.start(57, now: 30), BrassSeats.usual(57))
+        // A line on its own sits in its usual seats, and neighbors are at most one seat apart.
+        b.clear()
+        for p in 40..<90 { XCTAssertEqual(b.start(p, now: 0), BrassSeats.usual(p)); b.stop(p, pedalDown: false, now: 0); XCTAssertLessThanOrEqual(abs(BrassSeats.usual(p) - BrassSeats.usual(p + 1)), 1) }
+        // Two keys on the same pitch: it sounds until both are up. Letting go of an unknown note does nothing.
+        b.clear(); _ = b.start(60, now: 0); _ = b.start(60, now: 0)
+        b.stop(60, pedalDown: false, now: 0); b.stop(99, pedalDown: false, now: 0)
+        XCTAssertNotEqual(b.start(61, now: 9), BrassSeats.usual(60))
     }
 }
