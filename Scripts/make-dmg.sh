@@ -70,7 +70,7 @@ SetFile -a V "$MNT/.background" 2>/dev/null || true
 
 # Lay out the Finder window.
 RIGHT=$((WIN_X + WIN_W)); BOTTOM=$((WIN_Y + WIN_H + TITLEBAR))
-osascript <<EOF
+layout() { osascript <<EOF
 tell application "Finder"
   tell disk "$VOL"
     open
@@ -98,15 +98,24 @@ tell application "Finder"
   end tell
 end tell
 EOF
-
-# Make sure .DS_Store reached the disk.
-for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$MNT/.DS_Store" ] && break; sleep 1; done
-[ -s "$MNT/.DS_Store" ] || { echo ".DS_Store was not written" >&2; exit 1; }
+}
+# Finder writes the layout to .DS_Store a little later, and sometimes saves its own default look instead: wait, look, and lay it out again.
+laid_out() { sync; "$ROOT/Scripts/check-dmg.py" "$MNT" $APP_X $APP_Y $APPS_X $APPS_Y; }
+OK=""
+for TRY in 1 2 3; do
+  layout
+  for _ in 1 2 3 4 5 6 7 8; do laid_out >/dev/null 2>&1 && { OK=1; break; }; sleep 1; done
+  [ -n "$OK" ] && { echo "Window laid out (try $TRY)"; break; }
+  echo "Try $TRY: Finder didn't save the layout."; laid_out || true
+done
+[ -n "$OK" ] || { echo "Finder didn't save the window's layout." >&2; exit 1; }
 chflags hidden "$MNT/.DS_Store" 2>/dev/null || true
 sync; sleep 2
 hdiutil detach "$DEV" >/dev/null || { sleep 3; hdiutil detach "$DEV" -force >/dev/null; }
 DEV=""
 
-hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$OUT" >/dev/null
+hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$WORK/final.dmg" >/dev/null
+"$ROOT/Scripts/check-dmg.py" "$WORK/final.dmg" $APP_X $APP_Y $APPS_X $APPS_Y     # the finished image, before it gets its name
+mv -n "$WORK/final.dmg" "$OUT"
 echo "Wrote $OUT ($(du -h "$OUT" | cut -f1))"
 hdiutil verify "$OUT" | tail -1
