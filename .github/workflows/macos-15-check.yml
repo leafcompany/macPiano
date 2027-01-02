@@ -34,14 +34,19 @@ jobs:
           retention-days: 1
           if-no-files-found: error
   unit:
-    runs-on: macos-26
-    name: Unit tests on macOS 26
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    name: Unit tests on ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: |
+          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; sw_vers -productVersion; uname -m
           sed -i '' 's/return NSScreen.screens.contains { $0.touchCapabilities.contains(.multiTouch) }/return false/; /exclusiveGestureBehavior = .notExclusive$/d' macPiano/Views/TouchBridge.swift
           sed -i '' '/inputKinds: .pointer/d' macPiano/Views/PianoKeyboard.swift
           xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test > ut.log 2>&1; R=$?
@@ -117,20 +122,26 @@ jobs:
           fresh() { defaults delete $ID 2>/dev/null; defaults write $ID s.updateCheck -int 3; defaults write $ID s.experimentalUnlocked -bool true; defaults write $ID s.appearance -int $1; }
           small() { ui 'set frontmost to true' >/dev/null; ui 'set size of window "macPiano" to {400, 200}' >/dev/null; sleep 1; }
           for m in 1:light 2:dark; do
-            c=${m##*:}; fresh ${m%%:*}; start; ui 'key code 53'; small; shot macPiano "main window, $c"
-            at macPiano $PLUS $Y1; at macPiano $UP $Y2; shot macPiano "after a click on + and up, $c"
-            at macPiano $MINUS $Y1; at macPiano $DOWN $Y2; shot macPiano "after a click on - and down, $c"
+            c=${m##*:}; fresh ${m%%:*}; start; ui 'key code 53'; shot macPiano "main window, default size, $c"; small; shot macPiano "main window, $c"
+            E=$(( $(win macPiano | cut -d'|' -f5) - 1210 )); echo "smallest window is $((E+1210)) wide"
+            at macPiano $PLUS $Y1; at macPiano $((UP+E)) $Y2; shot macPiano "after a click on + and up, $c"
+            at macPiano $MINUS $Y1; at macPiano $((DOWN+E)) $Y2; shot macPiano "after a click on - and down, $c"
             tool/t down 0 2 5 11; sleep 0.7; shot macPiano "chord held, $c"; tool/t up 0 2 5 11
             tool/t down 49; sleep 0.2; for k in 0 2 5; do tool/t down $k; sleep 0.1; tool/t up $k; done; sleep 0.4; shot macPiano "pedal held, notes let go, $c"; tool/t up 49
             tool/t cmd 43; sleep 2
-            for tab in General Keyboard Tuning Appearance Experimental; do
+            for tab in General Keyboard Tuning Appearance Flags; do
               ui "click button \"$tab\" of toolbar 1 of window 1" >/dev/null; sleep 1.2; shot "$tab" "Settings $tab, $c"
-              if [ $tab = Keyboard ]; then
+              if [ $tab = Keyboard ] || [ $tab = Flags ] || [ $tab = General ]; then
                 IFS='|' read -r _ _ X Y W H <<< "$(win "$tab")"
                 for part in 2 3 4 5; do tool/t scroll $((X+W/2)) $((Y+H/2)) -16; sleep 0.8; shot "$tab" "Settings $tab, $c, part $part"; done
               fi
             done
             ui 'click menu item "About macPiano" of menu 1 of menu bar item "macPiano" of menu bar 1' >/dev/null; sleep 1.5; shot "About macPiano" "About, $c"; stop
+          done
+          for q in 0:grand 2:electric-grand 5:electric-piano 19:church-organ 11:vibraphone 48:strings 61:brass; do   # the new stereo sounds: play, hold, pedal, high notes
+            fresh 1; defaults write $ID presetProgram -int ${q%%:*}; start
+            for k in 7 7 7; do tool/t down $k; tool/t up $k; done; tool/t down 0 2 5 11 41; sleep 0.5; shot macPiano "sound ${q##*:}"; tool/t up 0 2 5 11 41; sleep 1
+            echo "${q##*:}: $(pgrep -x macPiano >/dev/null && echo fine || echo CRASHED), cpu and memory: $(ps -o %cpu=,rss= -p $(pgrep -x macPiano))"; stop
           done
           for b in 0:Automatic 1:Linear 2:String 3:Natural; do
             fresh 1; defaults write $ID s.bendStyle -int ${b%%:*}; defaults write $ID presetProgram -int 29; start; small
