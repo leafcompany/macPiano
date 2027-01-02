@@ -84,10 +84,14 @@ final class PianoEngine: ObservableObject {
     let bend = BendState()
     private(set) var soundFontURL: URL? = nil
 
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
+    // Unit tests run inside macPiano and press its keys. Nothing of that may reach the speakers: the engine plays as
+    // always, only its output is muted. Checked once, before the first engine starts.
+    static let isSilent = NSClassFromString("XCTestCase") != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    private func applyVolume() { engine.mainMixerNode.outputVolume = PianoEngine.isSilent ? 0 : Float(volume) }
     // Always pairs with the same sound, one for each lane (see BendLanes); the samples are shared in memory. The first pair plays
     // everything, the second the high strings of a piano (HighStrings). With a brass section each pair is one seat (BrassSeats).
-    private let samplers = (0..<2 * BrassSeats.count).map { _ in AVAudioUnitSampler() }
+    let samplers = (0..<2 * BrassSeats.count).map { _ in AVAudioUnitSampler() }
     enum ExtraPairs { case none, highStrings, brassSeats }
     private(set) var extraPairs = ExtraPairs.none   // what the other pairs are used for
     var highStrings: Bool { return extraPairs == .highStrings }
@@ -213,7 +217,7 @@ final class PianoEngine: ObservableObject {
             engine.attach(sampler)
             engine.connect(sampler, to: engine.mainMixerNode, format: nil)
         }
-        engine.mainMixerNode.outputVolume = Float(volume)
+        applyVolume()
         startEngine()
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             self?.startEngine()
@@ -240,7 +244,7 @@ final class PianoEngine: ObservableObject {
 
     func setVolume(_ v: Double) {
         volume = v
-        engine.mainMixerNode.outputVolume = Float(v)
+        applyVolume()
     }
 
     // MARK: Sound banks and presets
