@@ -49,7 +49,8 @@ jobs:
           X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; sw_vers -productVersion; uname -m
           sed -i '' 's/return NSScreen.screens.contains { $0.touchCapabilities.contains(.multiTouch) }/return false/; /exclusiveGestureBehavior = .notExclusive$/d' macPiano/Views/TouchBridge.swift
           sed -i '' '/inputKinds: .pointer/d' macPiano/Views/PianoKeyboard.swift
-          xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' test > ut.log 2>&1 && R=0 || R=$?
+          ut() { xcodebuild -project macPiano.xcodeproj -scheme macPiano -destination 'platform=macOS' ENABLE_ONLY_ACTIVE_RESOURCES=NO test > ut.log 2>&1 && R=0 || R=$?; }
+          ut; if [ $R != 0 ] && grep -q "CompileAssetCatalog.* failed" ut.log; then echo "Xcode's asset tool crashed, once more"; ut; fi
           grep -E "error:|skipped|Executed|TEST " ut.log | sort -u | tail -40; [ $R = 0 ] || { echo ------; grep -iE "fail|crash|unable|timed out|Restarting" ut.log | sort -u | tail -40; tail -25 ut.log; }; exit $R
   check:
     needs: build
@@ -139,12 +140,12 @@ jobs:
             ui 'click menu item "About macPiano" of menu 1 of menu bar item "macPiano" of menu bar 1' >/dev/null; sleep 1.5; shot "About macPiano" "About, $c"; stop
           done
           for q in 0:grand 2:electric-grand 5:electric-piano 19:church-organ 11:vibraphone 48:strings 61:brass; do   # the new stereo sounds: play, hold, pedal, high notes
-            fresh 1; defaults write $ID presetProgram -int ${q%%:*}; start
+            fresh 1; defaults write $ID presetMSB -int 121; defaults write $ID presetLSB -int 0; defaults write $ID presetProgram -int ${q%%:*}; start
             for k in 7 7 7; do tool/t down $k; tool/t up $k; done; tool/t down 0 2 5 11 41; sleep 0.5; shot macPiano "sound ${q##*:}"; tool/t up 0 2 5 11 41; sleep 1
             echo "${q##*:}: $(pgrep -x macPiano >/dev/null && echo fine || echo CRASHED), cpu and memory: $(ps -o %cpu=,rss= -p $(pgrep -x macPiano))"; stop
           done
           for b in 0:Automatic 1:Linear 2:String 3:Natural; do
-            fresh 1; defaults write $ID s.bendStyle -int ${b%%:*}; defaults write $ID presetProgram -int 29; start; small
+            fresh 1; defaults write $ID s.bendStyle -int ${b%%:*}; defaults write $ID presetMSB -int 121; defaults write $ID presetLSB -int 0; defaults write $ID presetProgram -int 29; start; small
             tool/t down 0; sleep 0.2; tool/t down 19; sleep 1; shot macPiano "${b##*:} bend held up"; tool/t up 19; sleep 0.8; shot macPiano "${b##*:} bend let go"; tool/t down 18; sleep 1; tool/t up 18 0; stop
           done
           cp /System/Library/Components/CoreAudio.component/Contents/Resources/gs_instruments.dls "$HOME/Test Sounds.dls"
