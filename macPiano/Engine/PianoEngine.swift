@@ -145,7 +145,7 @@ final class PianoEngine: ObservableObject {
                 return soundingName(strip[r.lowerBound]) + " to " + soundingName(strip[r.upperBound])
             }
         }
-        return soundingName(baseNote) + " to " + soundingName(keyboardRange.topNote(base: baseNote, extra: extraKeys))
+        return soundingName(baseNote) + " to " + soundingName(keyboardRange.topNote(base: baseNote, scale: scale, extra: extraKeys))
     }
     // Scroll the Touch Mode keyboard so the keys the computer keyboard plays (letters) are at the left edge.
     func revealBase(animated: Bool = false) {

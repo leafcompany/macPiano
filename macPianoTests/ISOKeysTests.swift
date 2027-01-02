@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import macPiano
 
@@ -77,6 +78,60 @@ final class ISOKeysTests: XCTestCase {
                 keyboards.setChoice(type.rawValue, of: keyboards.activeID)
                 XCTAssertEqual(piano.octaveLabel, text, "\(type)")
             }
+        }
+    }
+
+    // With a scale on, the text ends at the note the last key really plays: compared with pressing every key.
+    @MainActor func testOctaveRangeTextWithScales() {
+        let piano = PianoEngine(), s = piano.settings
+        let keyboards = KeyboardTypes(defaults: MemoryDefaults(), number: 92)
+        piano.keyboards = keyboards
+        let saved = (s.keyboardRange, s.scaleID, s.touchMode, s.transpose, s.middleC, s.accidentals), savedOctave = piano.octaveShift
+        defer {
+            (s.keyboardRange, s.scaleID, s.touchMode, s.transpose, s.middleC, s.accidentals) = saved
+            piano.octaveShift = savedOctave
+            piano.panic()
+        }
+        s.touchMode = false; s.middleC = 3; s.accidentals = 0; s.transpose = 0
+        let keys = Array(KeyMap.notes.keys) + [ExtraKeys.rightBracket, ExtraKeys.backslash]
+        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        var ranges: Set<[Int]> = []
+        for range in [KeyboardRange.wide, .standard] {
+            s.keyboardRange = range.rawValue
+            for octave in range.minOctaveShift(limit: 4)...range.maxOctaveShift {
+                piano.octaveShift = octave
+                for type in [KeyboardType.ansi, .iso, .jis] {
+                    keyboards.setChoice(type.rawValue, of: keyboards.activeID)
+                    for scale in Scale.all {
+                        s.scaleID = scale.id
+                        for c in keys { piano.handleKeyDown(c) }
+                        let low = piano.activeNotes.min() ?? 0, high = piano.activeNotes.max() ?? 0
+                        for c in keys { piano.handleKeyUp(c) }
+                        XCTAssertEqual(piano.octaveLabel, piano.soundingName(low) + " to " + piano.soundingName(high), "\(scale.name) \(type) \(octave)")
+                        ranges.insert([low, high])
+                    }
+                }
+            }
+        }
+        // Every text, with every Transpose, in flats and sharps, fits in the 80 pt of the label, so the buttons never move.
+        var widest = (0.0, "")
+        for r in ranges {
+            for (transpose, sharps) in (-12...12).flatMap({ [($0, false), ($0, true)] }) {
+                let text = r.map { PianoEngine.noteName($0 + transpose, sharps: sharps) }.joined(separator: " to ")
+                let width = (text as NSString).size(withAttributes: [.font: font]).width
+                if width > widest.0 { widest = (width, text) }
+            }
+        }
+        let drawn = NSHostingView(rootView: Text(widest.1).monospacedDigit().fixedSize()).fittingSize.width
+        XCTAssertLessThanOrEqual(drawn, 80, widest.1)
+        s.keyboardRange = KeyboardRange.wide.rawValue; piano.octaveShift = 0; s.transpose = 0; s.accidentals = 0
+        for (id, ansi, extra) in [("major-ionian", "C3 to F4", "C3 to G4"), ("major-pentatonic", "C3 to C5", "C3 to D5"),
+                                  ("minor-pentatonic", "C3 to C5", "C3 to E♭5")] {
+            s.scaleID = id
+            keyboards.setChoice(KeyboardType.ansi.rawValue, of: keyboards.activeID)
+            XCTAssertEqual(piano.octaveLabel, ansi)
+            keyboards.setChoice(KeyboardType.iso.rawValue, of: keyboards.activeID)
+            XCTAssertEqual(piano.octaveLabel, extra)
         }
     }
 

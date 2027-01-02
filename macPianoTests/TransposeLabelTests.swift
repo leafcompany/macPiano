@@ -67,7 +67,7 @@ final class TransposeLabelTests: XCTestCase {
             p.settings.scaleID = "lydian"
             p.settings.transpose = 4
             XCTAssertEqual(p.soundingName(48), "E2")
-            XCTAssertEqual(p.octaveLabel, "E3 to A4")
+            XCTAssertEqual(p.octaveLabel, "E3 to B♭4")        // Lydian: the last key plays the raised fourth
         }
     }
 }
