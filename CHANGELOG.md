@@ -13,7 +13,7 @@ Every change in macPiano that you can see or hear. The short version is in the [
 - **Bend styles:** Automatic, Linear Bend, String Bend and Natural Bend. Automatic picks one for each instrument.
 - **Bend speed** has eight steps, from slow to almost instant.
 - **Stereo:** acoustic pianos, church organ, mallets, string ensembles and brass sections are spread out from left to right. Electric pianos move from side to side.
-- **High piano notes** ring on softly after you let go, from F♯5 up, on acoustic pianos and the Electric Grand.
+- **High piano notes** ring on softly after you let go, from F♯5 up, on acoustic pianos and the Electric Grand. This is on purpose: the highest strings of a real piano have no dampers.
 - **Flags to turn these off:** Disable stereo sounds, Disable ringing high notes and Disable stereo vibrato.
 
 ### Changed
