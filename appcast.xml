@@ -3,6 +3,53 @@
   <channel>
     <title>macPiano</title>
     <item>
+      <title>macPiano 1.1.0</title>
+      <pubDate>Fri, 01 Jan 2027 21:18:05 -0600</pubDate>
+      <sparkle:version>439</sparkle:version>
+      <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown">&lt;img width="1717" alt="The macPiano window" src="https://raw.githubusercontent.com/leafcompany/macPiano/main/assets/macpiano-1.1.0.png" /&gt;
+
+**Play the piano with your Mac's keyboard.** Free and open source.
+
+&lt;details&gt;
+&lt;summary&gt;&lt;b&gt;What's new in 1.1.0&lt;/b&gt; (click to expand)&lt;/summary&gt;
+
+* **Updates itself.** Click Update, and macPiano installs the new version and reopens. By default, it contacts GitHub when it opens, only to look for a new version. You can change this in Settings &gt; General.
+* **Stereo sound.** Pianos, mallets, strings, brass and the church organ now spread from left to right, like real instruments in a room. Electric pianos move gently from side to side.
+* **Faster response.** Notes play sooner after you press a key, so playing feels more like a real instrument.
+* **Bends with feeling.** Every instrument bends its own way: guitars like real strings, saxes and voices with a smooth slide, pianos and synths clean and steady.
+* **More notes on ISO and JIS keyboards.** macPiano recognizes your keyboard and turns its extra keys into piano keys.
+* **Smarter chord names.** From a simple C to a huge jazz chord, also while you hold the sustain pedal.
+* **A small redesign.** The same simple look, now neater and better aligned. The MIDI line under the piano is hidden, and you can bring it back in Settings &gt; General.
+* **Fixed on macOS 15.** The symbols on the octave and Transpose buttons were out of place. Now they sit inside their buttons.
+* **Open source under GPL-3.0.** Read the code, change it and share it.
+
+**[Read the full changelog](https://github.com/leafcompany/macPiano/blob/main/CHANGELOG.md)**
+
+&lt;/details&gt;
+
+**Using a 1.1.0 beta?** Please update, because this version also fixes a security problem in the updater.
+
+## What's inside
+* **Scale mode.** Pick a key and one of 41 scales, from major and minor to bebop.
+* **Touch Mode (beta).** Play with your fingers, on a MacBook Pro with PROLED XDR or on an iPad with Sidecar. (macOS 27 or later)
+* **Your own sounds.** Use Apple's built-in instruments, or load any .sf2 or .dls soundfont.
+* **A bigger keyboard than a real piano,** or switch to a real piano's 88 keys.
+* **Chord display** that names what you play in jazz notation.
+* **Sustain pedal, pitch bend, velocity and octave shift,** all from the keyboard.
+* **Transpose** to any key with one click per semitone.
+* **MIDI keyboard support.** Use macPiano as a synth.
+
+## Install
+Requires macOS 15 or later, on Apple silicon or Intel.
+
+1. Download **macPiano.dmg** below and open it.
+2. Drag macPiano to Applications and open it.
+3. macPiano isn't notarized by Apple, because that requires a $99/year membership. If macOS blocks it, go to System Settings &gt; Privacy &amp; Security, scroll down and click **Open Anyway**. You only need to do this once.</description>
+      <enclosure url="https://github.com/leafcompany/macPiano/releases/download/1.1.0/macPiano.dmg" type="application/octet-stream" sparkle:edSignature="kcm1EwtRIiEQje/VTUUXZvu9zW20zkCHp8CQrqX9NoPxX9KjFZNrrft2TLPdw+z6OoE/HcdYeaRNzyXXIQkCAw==" length="5570379"/>
+    </item>
+    <item>
       <title>macPiano 1.1.0 Beta 4</title>
       <pubDate>Wed, 30 Dec 2026 19:29:47 -0600</pubDate>
       <sparkle:version>368</sparkle:version>
