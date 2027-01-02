@@ -288,7 +288,10 @@ final class HighStringsTests: XCTestCase {
         let strings = (0...127).map(SectionStereo.strings.pan), piano = SectionStereo.mallets(48...96)
         // From the basses' lowest B (right) to the violins' highest A (left), always moving the same way.
         XCTAssertEqual(strings[23], 50); XCTAssertEqual(strings[105], -50); XCTAssertEqual(strings[0], 50); XCTAssertEqual(strings[127], -50)
-        XCTAssertTrue((23..<105).allSatisfy { strings[$0] > strings[$0 + 1] && strings[$0] - strings[$0 + 1] < 2 })
+        for note in 23..<105 {
+            let step = strings[note] - strings[note + 1]
+            XCTAssertGreaterThan(step, 0, "\(note)"); XCTAssertLessThan(step, 2, "\(note)")
+        }
         XCTAssertGreaterThan(strings[43], 30); XCTAssertLessThan(strings[84], -30)            // still wide where most notes are
         XCTAssertEqual(piano.pan(48), -40); XCTAssertEqual(piano.pan(96), 40); XCTAssertEqual(piano.pan(20), -40)
     }
