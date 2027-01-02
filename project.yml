@@ -23,10 +23,10 @@ settings:
       ONLY_ACTIVE_ARCH: NO
       ARCHS: "arm64 x86_64"
 packages:
-  # Self-update (Views/UpdateWindow.swift). Always an exact version.
+  # Self-update (Views/UpdateWindow.swift). Always an exact version, never below 2.11.2 (security fix, GHSA-x8vx-9cjg-vr2f).
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
-    exactVersion: 2.11.1
+    exactVersion: 2.11.2
 targets:
   macPiano:
     type: application
@@ -74,7 +74,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: macPiano
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
-        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Leaf Company. GPL-3.0 License."
+        INFOPLIST_KEY_NSHumanReadableCopyright: "© 2026–2027 Leaf Company. GPL-3.0 License."
         ASSETCATALOG_COMPILER_APPICON_NAME: Icon
         ENABLE_HARDENED_RUNTIME: YES
         # One exception: macPiano is signed without an Apple team, and then macOS refuses to load Sparkle.framework.

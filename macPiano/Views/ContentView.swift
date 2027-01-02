@@ -47,10 +47,12 @@ struct CenteredBlock: Layout {
     }
 }
 
-// The octave text. In Touch Mode it follows the scrolled keyboard, so it watches the scroll state too.
+// The octave text. In Touch Mode it follows the scrolled keyboard, so it watches the scroll state too. Its last note
+// depends on the keyboard being played, like the letters on the keys.
 struct OctaveLabel: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var scroll: TouchScrollState
+    @ObservedObject private var keyboards = KeyboardTypes.shared
 
     var body: some View {
         Text(piano.octaveLabel).monospacedDigit().frame(minWidth: 80)
@@ -60,7 +62,6 @@ struct OctaveLabel: View {
 struct ContentView: View {
     @ObservedObject var piano: PianoEngine
     @Environment(\.openWindow) private var openWindow
-    @ObservedObject private var flags = ExperimentalFlags.shared
 
     // Three groups: tonality, soundfont, instrument. 12 pt inside a group, 24 pt between groups (the owner's mockup).
     private var header: some View {
@@ -147,8 +148,8 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var footer: some View {
-        // Experimental 'Hide MIDI status': the line is not rendered at all, so its space goes too (MIDI input still works).
-        if !piano.midiSources.isEmpty && !flags.isOn(.hideMIDIStatus) {
+        // Settings > General > 'Hide MIDI status' (on by default): the line is not rendered at all, so its space goes too (MIDI input still works).
+        if !piano.midiSources.isEmpty && !piano.settings.hideMIDIStatus {
             Text("MIDI: " + piano.midiSources.joined(separator: ", ")).font(.caption).foregroundColor(.secondary)
         }
     }
@@ -167,13 +168,10 @@ struct ContentView: View {
         }
         .padding(.horizontal, 18)
         }
-        // Minimum window = the owner's mockup (_legacy/refs/window-mockup.png): 1200 x 387 pt including the 32 pt title bar,
-        // so content 1200 x 355 pt. Width: the header and controls row need about 1180 pt (Round 28). Height: top pad 14,
-        // header 26, gap 14, controls row 61 (chord box), gap 14, keyboard 210 (fixed), bottom pad 18 = 357 pt. CenteredBlock
-        // (above) keeps the block at its natural height and centers it when the window is taller; the minimum height follows
-        // the content, so a status banner or the MIDI footer raise it automatically.
-        // 1210 since Round 96: the chord box grew by 10 pt and no other control may get shorter for it.
-        .frame(minWidth: 1210)
+        // Widths: WindowSize. Height: top pad 14, header 26, gap 14, controls row 61 (chord box), gap 14, keyboard 210 (fixed),
+        // bottom pad 18 = 357 pt. CenteredBlock (above) keeps the block at its natural height and centers it when the window is
+        // taller; the minimum height follows the content, so a status banner or the MIDI footer raise it automatically.
+        .modifier(WindowSizeModifier())
         // A keyboard macOS does not know: ask which one it is.
         .onReceive(KeyboardTypes.shared.$pending.compactMap { $0 }.receive(on: DispatchQueue.main)) { id in
             KeyboardSetup.shared.begin(keyboard: id, fromSettings: false)

@@ -1,7 +1,8 @@
 import Foundation
 import Combine
 
-// Experimental feature flags (About > Experimental Features...). Saved in UserDefaults, all OFF by default.
+// Feature flags, shown in Settings > Flags (called Experimental until 1.1.0 beta 4). Saved in UserDefaults, all OFF by
+// default: a feature that is on anyway gets a flag that disables it.
 enum FlagCategory: String, CaseIterable {
     case appearance, sound
 
@@ -17,13 +18,15 @@ enum ExperimentalFlag: String, CaseIterable {
     case liquidGlassSwitches
     case logoSymbol
     case harpsichordVelocity
-    case hideMIDIStatus
+    case monoPianos
+    case dampHighStrings
+    case stillElectricPianos
 
     var key: String { "x." + rawValue }
     var category: FlagCategory {
         switch self {
-        case .liquidGlassSwitches, .logoSymbol, .hideMIDIStatus: return .appearance
-        case .harpsichordVelocity: return .sound
+        case .liquidGlassSwitches, .logoSymbol: return .appearance
+        case .harpsichordVelocity, .monoPianos, .dampHighStrings, .stillElectricPianos: return .sound
         }
     }
     var title: String {
@@ -31,7 +34,9 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "Liquid Glass Sustain & Scroll switch"
         case .logoSymbol: return "Use an SF Symbol as the logo"
         case .harpsichordVelocity: return "Velocity control on Harpsichord"
-        case .hideMIDIStatus: return "Hide MIDI status"
+        case .monoPianos: return "Disable stereo sounds"
+        case .dampHighStrings: return "Disable ringing high notes"
+        case .stillElectricPianos: return "Disable stereo vibrato"
         }
     }
     var summary: String {
@@ -39,7 +44,9 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches: return "The switch button turns into clear Liquid Glass while you press it."
         case .logoSymbol: return "Replaces the macPiano logo in the main window with an SF Symbol of your choice."
         case .harpsichordVelocity: return "Keep velocity adjustable on harpsichords instead of fixing it at 120."
-        case .hideMIDIStatus: return "Hides the MIDI device line under the keyboard."
+        case .monoPianos: return "Turns off the stereo that macPiano adds."
+        case .dampHighStrings: return "Stops the highest piano notes as soon as you let go."
+        case .stillElectricPianos: return "Keeps electric pianos still instead of moving from side to side."
         }
     }
     // Needs macOS 26 or later (Liquid Glass).
@@ -48,7 +55,7 @@ enum ExperimentalFlag: String, CaseIterable {
         case .liquidGlassSwitches:
             if #available(macOS 26, *) { return true }
             return false
-        case .harpsichordVelocity, .logoSymbol, .hideMIDIStatus: return true
+        case .harpsichordVelocity, .logoSymbol, .monoPianos, .dampHighStrings, .stillElectricPianos: return true
         }
     }
     var unavailableReason: String? {

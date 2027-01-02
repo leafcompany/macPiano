@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PianoKeyboard: View {
     @ObservedObject var piano: PianoEngine
-    @ObservedObject var notes: NoteState
+    let notes: NoteState   // not observed: each key watches its own light
     @ObservedObject var scroll: TouchScrollState
     @ObservedObject private var keyboards = KeyboardTypes.shared
 
@@ -88,7 +88,6 @@ struct PianoKeyboard: View {
         let allNotes = Array(start...min(start + 60, piano.keyboardRange.highest))
         let allWhites = touchOn ? piano.touchStrip : (scale?.keyboardNotes(displayStart: start) ?? allNotes.filter { !PianoEngine.isBlack($0) })
         let allBlacks = scale != nil ? [] : (touchOn ? KeyStrip.blackNotes(range: piano.keyboardRange) : allNotes.filter { PianoEngine.isBlack($0) })
-        let active = notes.active
         let base = piano.baseNote
         let showLetters = (KeyLetters(rawValue: piano.settings.keyLetters) ?? .both).shows(touchMode: touchOn)
         GeometryReader { geo in
@@ -96,13 +95,13 @@ struct PianoKeyboard: View {
             let size = l.size
             ZStack(alignment: .topLeading) {
                 ForEach(Array(l.whites.enumerated()), id: \.element) { i, n in
-                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: piano.keyboardRange.drawsDark(n, scaleOn: scale != nil), on: active.contains(n), letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? piano.soundingName(n) : nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: false, isFirst: n == l.edgeFirst, isLast: n == l.edgeLast, isRoot: scale != nil && n % 12 == 0, isExtra: piano.keyboardRange.drawsDark(n, scaleOn: scale != nil), light: notes.lights[n], letter: showLetters ? letter(for: n, base: base, scale: scale) : nil, noteLabel: n % 12 == 0 ? piano.soundingName(n) : nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.whiteW, height: size.height)
                         .offset(x: l.originX + CGFloat(i) * l.whiteW)
                         .transition(.identity)
                 }
                 ForEach(l.blacks, id: \.self) { n in
-                    KeyView(isBlack: true, isFirst: false, isLast: false, on: active.contains(n), letter: showLetters ? KeyMap.label(forOffset: n - base, extra: keyboards.extraKeys) : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
+                    KeyView(isBlack: true, isFirst: false, isLast: false, light: notes.lights[n], letter: showLetters ? KeyMap.label(forOffset: n - base, extra: keyboards.extraKeys) : nil, noteLabel: nil, accessName: piano.soundingName(n), onTap: { piano.tap(n) })
                         .frame(width: l.blackW, height: size.height * 0.62)
                         .offset(x: l.originX + blackOffset(n, whites: l.whites, whiteW: l.whiteW, blackW: l.blackW))
                         .transition(.identity)

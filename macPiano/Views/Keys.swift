@@ -64,7 +64,7 @@ struct KeyView: View {
     let isLast: Bool
     var isRoot: Bool = false
     var isExtra: Bool = false   // an extra white key (notes 0...8): drawn dark, with white letters
-    let on: Bool
+    let light: KeyLight   // not observed here: only the layers that change watch it (LitLayer)
     let letter: String?
     let noteLabel: String?
     let accessName: String
@@ -77,27 +77,46 @@ struct KeyView: View {
         return KeyShape(topLeft: isFirst ? 4 : 0, topRight: isLast ? 4 : 0, bottomLeft: 4, bottomRight: 4)
     }
 
+    private func labels(_ color: Color) -> some View {
+        VStack(spacing: 2) {
+            if let letter = letter {
+                Text(letter).font(.system(size: 13, weight: .semibold))
+            }
+            if let noteLabel = noteLabel {
+                Text(noteLabel).font(.system(size: 10))
+            }
+        }
+        .foregroundColor(color)
+        .padding(.bottom, 6)
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             shape.fill(isBlack ? KeyColors.black : (isExtra ? KeyColors.extra : (isRoot ? KeyColors.root : KeyColors.white)))
-            shape.fill(Color.accentColor).opacity(on ? 1 : 0)
+            shape.fill(Color.accentColor).modifier(LitLayer(light: light, whenOn: true))
             if !isBlack {
-                shape.stroke(isExtra ? KeyColors.black : KeyColors.outline, lineWidth: 1).clipShape(shape).opacity(on ? 0 : 1)
+                shape.stroke(isExtra ? KeyColors.black : KeyColors.outline, lineWidth: 1).clipShape(shape).modifier(LitLayer(light: light, whenOn: false))
             }
-            VStack(spacing: 2) {
-                if let letter = letter {
-                    Text(letter).font(.system(size: 13, weight: .semibold))
-                }
-                if let noteLabel = noteLabel {
-                    Text(noteLabel).font(.system(size: 10))
+            if letter != nil || noteLabel != nil {
+                if isBlack || isExtra {
+                    labels(.white)
+                } else {
+                    labels(KeyColors.labelOnWhite).modifier(LitLayer(light: light, whenOn: false))
+                    labels(.white).modifier(LitLayer(light: light, whenOn: true))
                 }
             }
-            .foregroundColor((isBlack || isExtra || on) ? Color.white : KeyColors.labelOnWhite)
-            .padding(.bottom, 6)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessName)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onTap() }
     }
+}
+
+// A layer of a key that is only visible while the key is lit (or only while it isn't). Both looks are always there and only
+// their opacity changes: changing the color of a text would make macOS lay out the whole window again for every note.
+private struct LitLayer: ViewModifier {
+    @ObservedObject var light: KeyLight
+    let whenOn: Bool
+    func body(content: Content) -> some View { content.opacity(light.on == whenOn ? 1 : 0) }
 }

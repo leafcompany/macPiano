@@ -128,6 +128,7 @@ enum AutomaticBend {
         let c = Array(name)
         var out: [String] = [], word = ""
         func end() {
+            if word.hasSuffix("basses") || word.hasSuffix("brasses") { word.removeLast(2) }
             if word.count > 3 && word.hasSuffix("s") && !word.hasSuffix("ss") { word.removeLast() }
             if !word.isEmpty { out.append(word) }
             word = ""

@@ -19,13 +19,17 @@ final class ExperimentalTests: XCTestCase {
         XCTAssertFalse(ExperimentalFlags(defaults: d).isOn(.harpsichordVelocity))
     }
 
-    func testHideMIDIStatusFlag() {
+    // Hide MIDI status left Experimental in 1.1.0 beta 5 and is on by default. A choice made with the old switch still counts.
+    func testHideMIDIStatus() {
         let d = freshDefaults()
-        let f = ExperimentalFlags(defaults: d)
-        XCTAssertFalse(f.isOn(.hideMIDIStatus))
-        f.set(.hideMIDIStatus, true)
-        XCTAssertTrue(ExperimentalFlags(defaults: d).isOn(.hideMIDIStatus))
-        XCTAssertEqual(ExperimentalFlag.hideMIDIStatus.key, "x.hideMIDIStatus")
+        XCTAssertTrue(AppSettings.hidesMIDIStatus(in: d))        // never touched
+        d.set(false, forKey: "x.hideMIDIStatus")
+        XCTAssertFalse(AppSettings.hidesMIDIStatus(in: d))       // old switch: show the line
+        d.set(true, forKey: "x.hideMIDIStatus")
+        XCTAssertTrue(AppSettings.hidesMIDIStatus(in: d))        // old switch: hide it
+        d.set(false, forKey: AppSettings.hideMIDIStatusKey)
+        XCTAssertFalse(AppSettings.hidesMIDIStatus(in: d))       // the new switch wins
+        XCTAssertFalse(ExperimentalFlag.allCases.contains { $0.key == "x.hideMIDIStatus" })
     }
 
     func testEveryFlagHasCategoryAndSummary() {
