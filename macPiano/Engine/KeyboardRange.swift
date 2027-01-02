@@ -39,8 +39,9 @@ enum KeyboardRange: Int, CaseIterable {
     // True if a key exists for this note (what is on the keyboard is exactly what can be played).
     func contains(_ note: Int) -> Bool { note >= lowest && note <= highest }
 
-    // The last note of the octave range for a base C: normally F above (base + 17), at the top range the top key.
-    func topNote(base: Int) -> Int { min(base + 17, highest) }
+    // The last note of the octave range for a base C: the F above (base + 17), or the G above it on ISO and JIS keyboards,
+    // whose extra key plays it. At the top range the top key.
+    func topNote(base: Int, extra: ExtraKeys = .none) -> Int { min(base + (extra.notes[ExtraKeys.backslash] ?? 17), highest) }
 
     // The extra keys that are drawn dark: the white keys among the nine extra notes.
     func isExtraWhite(_ note: Int) -> Bool {

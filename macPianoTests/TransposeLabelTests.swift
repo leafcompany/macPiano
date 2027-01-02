@@ -5,6 +5,7 @@ import XCTest
 final class TransposeLabelTests: XCTestCase {
     @MainActor private func withEngine(_ body: (PianoEngine) -> Void) {
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         let s = piano.settings
         let saved = (s.transpose, s.middleC, s.accidentals, s.scaleID, s.touchMode, s.keyboardRange, s.octaveRange)
         let savedOctave = piano.octaveShift

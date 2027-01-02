@@ -37,6 +37,7 @@
 		4C6EC2D4B0311E26FA6224A1 /* NoteNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62BDFAFA6A56CFBE2437B428 /* NoteNames.swift */; };
 		54321477ADAAB2830F41F9BD /* UpdateWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EF5978F98CCC87909870328 /* UpdateWindow.swift */; };
 		54EAEEC5EB24BFE77C8755A6 /* ReleaseNotesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9E1C13C0011748240A10801 /* ReleaseNotesTests.swift */; };
+		5543D1F1B16FC14CAA59E536 /* ANSIKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C2415A515AAFB89B5423D85 /* ANSIKeyboard.swift */; };
 		55EBDC6B7F667EF4A5CFA784 /* TouchBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42AC01919F3DC198A9EBE24 /* TouchBridge.swift */; };
 		56EE63A2E17C84E63FA2D235 /* JISKeysTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC10BEE355EAF5DAE6B1E45A /* JISKeysTests.swift */; };
 		5DF0636DCF9AA91E46BAE0D4 /* KeyboardSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A4E032EFC4102EAFF1B2A5 /* KeyboardSetupView.swift */; };
@@ -151,6 +152,7 @@
 		984141F12D506B365E796DD0 /* GuitarBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuitarBendTests.swift; sourceTree = "<group>"; };
 		9B14D61B1423AEC348A0E4AB /* PitchBendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PitchBendTests.swift; sourceTree = "<group>"; };
 		9B85AE484DD368DA4BB415D4 /* AudioLatency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioLatency.swift; sourceTree = "<group>"; };
+		9C2415A515AAFB89B5423D85 /* ANSIKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANSIKeyboard.swift; sourceTree = "<group>"; };
 		9CB445191BE48E2D4391A4C9 /* NoteStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStateTests.swift; sourceTree = "<group>"; };
 		9E4F70C39E933469DABCF7A4 /* KeyInputPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyInputPolicyTests.swift; sourceTree = "<group>"; };
 		9F80134F908573070C037ED4 /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
@@ -333,6 +335,7 @@
 			isa = PBXGroup;
 			children = (
 				A825C5908AC4EEC3013BD9A9 /* AboutWindowTests.swift */,
+				9C2415A515AAFB89B5423D85 /* ANSIKeyboard.swift */,
 				25089E36E42AF536996DAFD3 /* AudioLatencyTests.swift */,
 				665E044672177A1BCFEF8384 /* AutomaticBendTests.swift */,
 				2C4959FB035EAFB4FC2B8E79 /* BankReaderTests.swift */,
@@ -552,6 +555,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5543D1F1B16FC14CAA59E536 /* ANSIKeyboard.swift in Sources */,
 				B9EC2BB89022C7E5BEEBC2AB /* AboutWindowTests.swift in Sources */,
 				D0609EBEC60B3D515418A430 /* AudioLatencyTests.swift in Sources */,
 				1FAE4C87D08B2EBC3D0F99AE /* AutomaticBendTests.swift in Sources */,

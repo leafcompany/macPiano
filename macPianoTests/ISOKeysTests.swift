@@ -51,6 +51,35 @@ final class ISOKeysTests: XCTestCase {
         XCTAssertEqual(major.letterStep(for: 60, base: 60, extra: .iso), 0)
     }
 
+    // C to F, and C to G with the extra key of ISO and JIS keyboards.
+    @MainActor func testOctaveRangeText() {
+        let piano = PianoEngine(), s = piano.settings
+        let keyboards = KeyboardTypes(defaults: MemoryDefaults(), number: 92)
+        piano.keyboards = keyboards
+        let saved = (s.keyboardRange, s.scaleID, s.touchMode, s.transpose, s.middleC, s.accidentals), savedOctave = piano.octaveShift
+        defer {
+            (s.keyboardRange, s.scaleID, s.touchMode, s.transpose, s.middleC, s.accidentals) = saved
+            piano.octaveShift = savedOctave
+        }
+        s.touchMode = false; s.scaleID = ""; s.middleC = 3; s.accidentals = 0
+        let expected: [(KeyboardRange, Int, Int, String, String)] = [   // range, octave, transpose, ANSI, ISO and JIS
+            (.wide, 0, 0, "C3 to F4", "C3 to G4"),
+            (.wide, 0, 4, "E3 to A4", "E3 to B4"),
+            (.wide, 3, 0, "C6 to F7", "C6 to G7"),
+            (.wide, 4, 0, "C7 to C8", "C7 to C8"),                       // the keyboard ends at C8
+            (.wide, -5, 0, "C-2 to F-1", "C-2 to G-1"),
+            (.standard, 2, 0, "C5 to F6", "C5 to G6"),
+            (.standard, 3, 0, "C6 to C7", "C6 to C7"),
+        ]
+        for (range, octave, transpose, ansi, extra) in expected {
+            s.keyboardRange = range.rawValue; s.transpose = transpose; piano.octaveShift = octave
+            for (type, text) in [(KeyboardType.ansi, ansi), (.iso, extra), (.jis, extra)] {
+                keyboards.setChoice(type.rawValue, of: keyboards.activeID)
+                XCTAssertEqual(piano.octaveLabel, text, "\(type)")
+            }
+        }
+    }
+
     @MainActor func testEngine() {
         let piano = PianoEngine()
         let keyboards = KeyboardTypes(defaults: MemoryDefaults(), number: 92)

@@ -116,6 +116,7 @@ final class TouchSupportTests: XCTestCase {
     @MainActor func testOctaveLabelFollowsTheVisibleKeys() throws {
         try XCTSkipUnless(TouchMode.isSupported(), "Touch Mode needs macOS 27")
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         // Settings are saved to UserDefaults: put the owner's values back afterwards.
         let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyboardRange)
         let savedTranspose = piano.settings.transpose
@@ -147,6 +148,7 @@ final class TouchSupportTests: XCTestCase {
     @MainActor func testMouseModeAfterTouchModeRoundTrip() throws {
         try XCTSkipUnless(TouchMode.isSupported(), "Touch Mode needs macOS 27")
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         let saved = (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters)
         defer { (piano.settings.touchMode, piano.settings.middleC, piano.settings.scaleID, piano.settings.keyLetters) = saved }
         piano.settings.touchMode = false
@@ -295,6 +297,7 @@ final class TouchSupportTests: XCTestCase {
 
     @MainActor func testPointerStaysSingleNote() {
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         piano.mouseTo(60)
         piano.mouseTo(64)                       // the pointer moved: 60 is released
         XCTAssertEqual(piano.activeNotes, [64])
@@ -304,6 +307,7 @@ final class TouchSupportTests: XCTestCase {
 
     @MainActor func testTouchesPlayTogetherAndPointerDoesNotAddUp() {
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         piano.touchTo(1, note: 60)
         piano.touchTo(2, note: 64)
         piano.touchTo(3, note: 67)

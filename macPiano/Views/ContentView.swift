@@ -47,10 +47,12 @@ struct CenteredBlock: Layout {
     }
 }
 
-// The octave text. In Touch Mode it follows the scrolled keyboard, so it watches the scroll state too.
+// The octave text. In Touch Mode it follows the scrolled keyboard, so it watches the scroll state too. Its last note
+// depends on the keyboard being played, like the letters on the keys.
 struct OctaveLabel: View {
     @ObservedObject var piano: PianoEngine
     @ObservedObject var scroll: TouchScrollState
+    @ObservedObject private var keyboards = KeyboardTypes.shared
 
     var body: some View {
         Text(piano.octaveLabel).monospacedDigit().frame(minWidth: 80)

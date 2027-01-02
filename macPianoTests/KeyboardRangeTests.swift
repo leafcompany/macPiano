@@ -85,6 +85,7 @@ final class KeyboardRangeTests: XCTestCase {
 
     @MainActor func testEngineClampsOctaveAndSilencesKeysAboveTheTop() {
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         let saved = (piano.settings.keyboardRange, piano.settings.octaveRange, piano.settings.scaleID, piano.settings.touchMode)
         let savedOctave = piano.octaveShift
         defer {
@@ -150,6 +151,7 @@ final class KeyboardRangeTests: XCTestCase {
 
     @MainActor func testScaleModeNotesAboveTheTopAreSilent() {
         let piano = PianoEngine()
+        piano.keyboards = .ansi()
         let saved = (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode)
         let savedOctave = piano.octaveShift
         defer { (piano.settings.keyboardRange, piano.settings.scaleID, piano.settings.touchMode) = saved; piano.octaveShift = savedOctave; piano.panic() }
